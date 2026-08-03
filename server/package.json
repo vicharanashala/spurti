@@ -1,0 +1,26 @@
+{
+  "name": "spengine-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SPEngine backend — a programmable, per-course Spurti-Points reward engine",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/seed/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "csv-parse": "^7.0.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0",
+    "multer": "^2.2.0",
+    "node-cron": "^4.6.0",
+    "zod": "^3.24.1"
+  }
+}

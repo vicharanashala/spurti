@@ -1,0 +1,29 @@
+import mongoose from 'mongoose';
+
+// A course is one teacher-run SP economy. All activities, memberships, ledger entries and
+// leaderboards are scoped to a course; nothing is shared across courses.
+const courseSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 140 },
+    description: { type: String, default: '', trim: true, maxlength: 2000 },
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    timezone: { type: String, default: 'Asia/Kolkata' }, // drives weekly resets (Phase 6)
+    status: { type: String, enum: ['active', 'archived'], default: 'active', index: true },
+    // Which optional modules the teacher enabled for this course (from the module catalog).
+    enabledModules: { type: [String], default: ['attendance', 'leaderboards', 'goals', 'rewards'] },
+    settings: {
+      goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)
+      seasonRewardSp: { type: [Number], default: [50, 30, 20] }, // top-3 season-end bonuses
+    },
+    // Tracks which week/season the scheduler has already finalized (drives resets).
+    leagueState: {
+      lastWeekKey: { type: String },
+      lastSeasonKey: { type: String },
+    },
+  },
+  { timestamps: true }
+);
+
+courseSchema.set('toJSON', { virtuals: true, versionKey: false });
+
+export const Course = mongoose.model('Course', courseSchema);

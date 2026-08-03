@@ -1,0 +1,45 @@
+import { Router } from 'express';
+import { requireCourseRole } from '../middleware/courseAccess.js';
+import { validate } from '../middleware/validate.js';
+import { upload } from '../middleware/upload.js';
+import { createActivitySchema, updateActivitySchema, listActivitiesSchema } from '../validators/activity.schema.js';
+import {
+  loadActivity,
+  createActivity,
+  listActivities,
+  getActivity,
+  updateActivity,
+  ingestActivity,
+  activityResults,
+} from '../controllers/activities.controller.js';
+import {
+  pledgeCommitment,
+  listActivityCommitments,
+  closeActivityCommitments,
+} from '../controllers/commitments.controller.js';
+import peerRoutes from './peer.routes.js';
+
+// Mounted at /courses/:courseId/activities (mergeParams). requireAuth already ran on the
+// parent courses router.
+const router = Router({ mergeParams: true });
+
+router.get('/', requireCourseRole('teacher', 'student'), validate(listActivitiesSchema), listActivities);
+router.post('/', requireCourseRole('teacher'), validate(createActivitySchema), createActivity);
+
+router.get('/:activityId', requireCourseRole('teacher', 'student'), loadActivity, getActivity);
+router.patch('/:activityId', requireCourseRole('teacher'), loadActivity, validate(updateActivitySchema), updateActivity);
+
+// Ingest accepts JSON (manual) or multipart with a `file` field (CSV). upload.single is a
+// no-op for JSON requests.
+router.post('/:activityId/ingest', requireCourseRole('teacher'), loadActivity, upload.single('file'), ingestActivity);
+router.get('/:activityId/results', requireCourseRole('teacher'), loadActivity, activityResults);
+
+// Commitments on an activity: students pledge; teachers view/close.
+router.post('/:activityId/commit', requireCourseRole('student'), loadActivity, pledgeCommitment);
+router.get('/:activityId/commitments', requireCourseRole('teacher'), loadActivity, listActivityCommitments);
+router.post('/:activityId/commitments/close', requireCourseRole('teacher'), loadActivity, closeActivityCommitments);
+
+// Peer-review workflow (submit / review / assign / finalize).
+router.use('/:activityId/peer', peerRoutes);
+
+export default router;

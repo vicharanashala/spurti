@@ -1,0 +1,352 @@
+import { useEffect, useState, useCallback } from 'react';
+import { api, apiUpload } from '../lib/api.js';
+import TeacherPeerPanel from './TeacherPeerPanel.jsx';
+import ConnectorResultsPanel from './ConnectorResultsPanel.jsx';
+
+const STATUS_STYLE = {
+  open: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  draft: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  closed: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+};
+
+function AttendancePanel({ courseId, activity, students, onChange }) {
+  const [summary, setSummary] = useState(null);
+  const [results, setResults] = useState(null);
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [present, setPresent] = useState(() => new Set(students.map((s) => s.userId)));
+  const aid = activity.id ?? activity._id;
+
+  const [commit, setCommit] = useState(() => ({
+    enabled: activity.commitments?.enabled ?? false,
+    bonusSp: activity.commitments?.bonusSp ?? 5,
+    thresholdSp: activity.commitments?.thresholdSp ?? 1,
+  }));
+  const [commitMsg, setCommitMsg] = useState(null);
+
+  const saveCommit = async () => {
+    setCommitMsg(null);
+    try {
+      const r = await api(`/courses/${courseId}/activities/${aid}`, { method: 'PATCH', body: { commitments: commit } });
+      setCommit({
+        enabled: r.activity.commitments.enabled,
+        bonusSp: r.activity.commitments.bonusSp,
+        thresholdSp: r.activity.commitments.thresholdSp,
+      });
+      setCommitMsg('saved');
+      onChange();
+    } catch (e) {
+      setCommitMsg(e.message);
+    }
+  };
+  const closeCommit = async () => {
+    const r = await api(`/courses/${courseId}/activities/${aid}/commitments/close`, { method: 'POST' });
+    setCommitMsg(`closed · ${r.missed} missed`);
+    onChange();
+  };
+
+  const importCsv = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const r = await apiUpload(`/courses/${courseId}/activities/${activity.id ?? activity._id}/ingest`, fd);
+      setSummary(r);
+      onChange();
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+      e.target.value = '';
+    }
+  };
+
+  const submitManual = async () => {
+    setErr(null);
+    setBusy(true);
+    try {
+      const records = students.map((s) => ({ userId: s.userId, present: present.has(s.userId) }));
+      const r = await api(`/courses/${courseId}/activities/${activity.id ?? activity._id}/ingest`, {
+        method: 'POST',
+        body: { mode: 'manual', records },
+      });
+      setSummary(r);
+      setManual(false);
+      onChange();
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadResults = async () => {
+    const r = await api(`/courses/${courseId}/activities/${activity.id ?? activity._id}/results`);
+    setResults(r.items);
+  };
+
+  return (
+    <div className="mt-2 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="text-sm rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+          {busy ? 'Importing…' : 'Import Zoom CSV'}
+          <input type="file" accept=".csv,text/csv" className="hidden" onChange={importCsv} disabled={busy} />
+        </label>
+        <button onClick={() => setManual((v) => !v)} className="text-sm text-violet-600 dark:text-violet-400 hover:underline">
+          {manual ? 'cancel manual' : 'mark manually'}
+        </button>
+        <button onClick={loadResults} className="text-sm text-violet-600 dark:text-violet-400 hover:underline">
+          view results
+        </button>
+      </div>
+
+      <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={commit.enabled} onChange={(e) => setCommit((c) => ({ ...c, enabled: e.target.checked }))} />
+            SP commitments
+          </label>
+          <label className="flex items-center gap-1 text-slate-500">
+            bonus
+            <input
+              type="number"
+              min="0"
+              value={commit.bonusSp}
+              onChange={(e) => setCommit((c) => ({ ...c, bonusSp: Number(e.target.value) }))}
+              className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1"
+            />
+          </label>
+          <label className="flex items-center gap-1 text-slate-500">
+            threshold SP
+            <input
+              type="number"
+              min="0"
+              value={commit.thresholdSp}
+              onChange={(e) => setCommit((c) => ({ ...c, thresholdSp: Number(e.target.value) }))}
+              className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1"
+            />
+          </label>
+          <button onClick={saveCommit} className="rounded-lg bg-slate-700 dark:bg-slate-700 text-white px-3 py-1 hover:bg-slate-800">
+            Save
+          </button>
+          <button onClick={closeCommit} className="text-slate-500 hover:underline">
+            close pledges
+          </button>
+          {commitMsg && <span className="text-xs text-slate-400">{commitMsg}</span>}
+        </div>
+        <p className="text-xs text-slate-400 mt-1">
+          Students pledge before the session; meeting {commit.thresholdSp}+ SP here pays {commit.bonusSp} bonus (miss = nothing).
+        </p>
+      </div>
+
+      {manual && (
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+          <p className="text-xs text-slate-400 mb-2">Toggle present, then submit. SP is banded by attendance %.</p>
+          <div className="grid sm:grid-cols-2 gap-1">
+            {students.map((s) => (
+              <label key={s.userId} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={present.has(s.userId)}
+                  onChange={(e) =>
+                    setPresent((prev) => {
+                      const n = new Set(prev);
+                      if (e.target.checked) n.add(s.userId);
+                      else n.delete(s.userId);
+                      return n;
+                    })
+                  }
+                />
+                {s.user.name}
+              </label>
+            ))}
+          </div>
+          <button
+            onClick={submitManual}
+            disabled={busy}
+            className="mt-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-3 py-1.5 disabled:opacity-60"
+          >
+            Submit attendance
+          </button>
+        </div>
+      )}
+
+      {err && <p className="text-sm text-rose-500">{err}</p>}
+      {summary && (
+        <p className="text-sm text-emerald-600 dark:text-emerald-400">
+          {summary.matched} matched · {summary.transactionsPosted} SP change{summary.transactionsPosted === 1 ? '' : 's'} ·{' '}
+          {summary.totalSpForActivity} SP total
+          {summary.unmatched?.length ? ` · unmatched: ${summary.unmatched.join(', ')}` : ''}
+        </p>
+      )}
+
+      {results && (
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500">
+              <tr>
+                <th className="text-left px-3 py-1.5 font-medium">Student</th>
+                <th className="text-right px-3 py-1.5 font-medium">Minutes</th>
+                <th className="text-right px-3 py-1.5 font-medium">%</th>
+                <th className="text-right px-3 py-1.5 font-medium">SP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {results.map((r) => (
+                <tr key={r.userId} className="border-t border-slate-100 dark:border-slate-800">
+                  <td className="px-3 py-1.5">{r.u.name}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{r.minutes}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{r.percent}%</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums font-medium">{r.awardedSp}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function TeacherActivities({ courseId, students, enabledModules }) {
+  const [items, setItems] = useState(null);
+  const [catalog, setCatalog] = useState([]);
+  const [creating, setCreating] = useState(false);
+  const [type, setType] = useState('attendance');
+  const [title, setTitle] = useState('');
+  const [duration, setDuration] = useState(60);
+  const [prompt, setPrompt] = useState('');
+  const [reviewers, setReviewers] = useState(3);
+  const [err, setErr] = useState(null);
+  const [openId, setOpenId] = useState(null);
+
+  const load = useCallback(() => {
+    api(`/courses/${courseId}/activities`).then((d) => setItems(d.items)).catch(() => setItems([]));
+  }, [courseId]);
+  useEffect(load, [load]);
+  useEffect(() => {
+    api('/plugins').then((d) => setCatalog(d.plugins)).catch(() => setCatalog([]));
+  }, []);
+
+  // Manually-created activity types (exclude connectors), gated by the course's enabled modules.
+  const available = catalog.filter(
+    (p) => p.kind !== 'connector' && (!enabledModules || enabledModules.includes(p.type))
+  );
+  useEffect(() => {
+    if (available.length && !available.find((p) => p.type === type)) setType(available[0].type);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available.map((p) => p.type).join(','), type]);
+
+  const create = async (e) => {
+    e.preventDefault();
+    setErr(null);
+    const config =
+      type === 'peerReview'
+        ? { prompt: prompt.trim(), reviewersPerSubmission: Number(reviewers) }
+        : { durationMinutes: Number(duration) };
+    try {
+      const d = await api(`/courses/${courseId}/activities`, { method: 'POST', body: { type, title: title.trim(), config } });
+      setTitle('');
+      setPrompt('');
+      setCreating(false);
+      setOpenId(d.activity.id ?? d.activity._id);
+      load();
+    } catch (e2) {
+      setErr(e2.message);
+    }
+  };
+
+  return (
+    <div className="mt-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="font-medium">Activities {items && `(${items.length})`}</h2>
+        <button onClick={() => setCreating((v) => !v)} className="text-sm text-violet-600 dark:text-violet-400 hover:underline">
+          {creating ? 'cancel' : '+ activity'}
+        </button>
+      </div>
+
+      {creating && (
+        <form onSubmit={create} className="mt-3 space-y-2">
+          <div className="flex flex-wrap gap-2 items-center">
+            <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm">
+              {available.map((p) => (
+                <option key={p.type} value={p.type}>{p.name}</option>
+              ))}
+            </select>
+            <input
+              autoFocus
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Title"
+              className="flex-1 min-w-40 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            />
+            {type === 'attendance' && (
+              <label className="text-sm text-slate-500 flex items-center gap-1">
+                duration
+                <input type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                min
+              </label>
+            )}
+            {type === 'peerReview' && (
+              <label className="text-sm text-slate-500 flex items-center gap-1">
+                reviewers
+                <input type="number" min="1" max="10" value={reviewers} onChange={(e) => setReviewers(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+              </label>
+            )}
+            <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
+          </div>
+          {type === 'peerReview' && (
+            <textarea
+              required
+              rows={2}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Prompt / question for students to respond to"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            />
+          )}
+        </form>
+      )}
+      {err && <p className="text-sm text-rose-500 mt-2">{err}</p>}
+
+      {!items && <p className="text-sm text-slate-400 mt-3">Loading…</p>}
+      {items?.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400 mt-3">No activities yet.</p>}
+
+      <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+        {items?.map((a) => {
+          const id = a.id ?? a._id;
+          const open = openId === id;
+          return (
+            <div key={id} className="py-3">
+              <div className="flex items-center justify-between gap-3">
+                <button onClick={() => setOpenId(open ? null : id)} className="flex items-center gap-2 text-left group">
+                  <span className={`text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}>▸</span>
+                  <span className="font-medium group-hover:text-violet-600 dark:group-hover:text-violet-400">{a.title}</span>
+                  <span className="text-xs text-slate-400">{a.type}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[a.status] ?? ''}`}>{a.status}</span>
+                </button>
+                <span className="text-xs text-slate-400">
+                  {a.stats?.awardedStudents
+                    ? `${a.stats.awardedStudents} awarded · ${a.stats.totalSp} SP`
+                    : open
+                      ? ''
+                      : 'click to import / mark'}
+                </span>
+              </div>
+              {open && a.type === 'attendance' && (
+                <AttendancePanel courseId={courseId} activity={a} students={students} onChange={load} />
+              )}
+              {open && a.type === 'peerReview' && <TeacherPeerPanel courseId={courseId} activity={a} onChange={load} />}
+              {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

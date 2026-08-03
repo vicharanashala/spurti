@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+/* Class-based dark mode: `dark:` utilities apply only when <html> has .dark, so the
+   in-app toggle controls the theme instead of the OS preference. Default is light. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
