@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
+import { getSocket } from '../lib/socket.js';
 
 const TABS = [
   { key: 'weekly', label: 'Weekly' },
@@ -44,6 +45,21 @@ export default function Leaderboards({ courseId, role }) {
     api(`/courses/${courseId}/leaderboards/${tab}`).then(setData).catch(() => setData({ error: true }));
   }, [courseId, tab]);
   useEffect(load, [load]);
+
+  // Real-time leaderboard updates
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+
+    const onReset = () => load();
+    const onSeason = () => load();
+    socket.on('leaderboard:reset', onReset);
+    socket.on('leaderboard:season-end', onSeason);
+    return () => {
+      socket.off('leaderboard:reset', onReset);
+      socket.off('leaderboard:season-end', onSeason);
+    };
+  }, [load]);
 
   const toggleHide = async () => {
     const next = !(data?.me?.hidden);
