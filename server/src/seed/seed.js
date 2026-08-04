@@ -79,9 +79,8 @@ async function run() {
 
   // Demo reward catalog (idempotent by course+title).
   const rewardDefs = [
-    { title: 'Shout-out in class', emoji: '📣', costSp: 50, autoFulfill: true },
-    { title: 'Deadline extension (1 day)', emoji: '📅', costSp: 100, autoFulfill: false },
     { title: 'Custom profile badge', emoji: '🏅', costSp: 150, stock: 10, autoFulfill: true },
+    { title: 'Deadline extension (1 day)', emoji: '📅', costSp: 100, autoFulfill: false },
   ];
   await Reward.bulkWrite(
     rewardDefs.map((r) => ({

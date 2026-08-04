@@ -55,7 +55,7 @@ export default function StudentGoals({ courseId }) {
           <select
             value={form.type}
             onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm"
+            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm"
           >
             <option value="reachSp">Reach SP</option>
             <option value="completeActivities">Complete activities</option>
@@ -65,7 +65,7 @@ export default function StudentGoals({ courseId }) {
             value={form.title}
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
             placeholder="Goal title"
-            className="flex-1 min-w-40 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            className="flex-1 min-w-40 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
           />
           <input
             type="number"
@@ -74,7 +74,7 @@ export default function StudentGoals({ courseId }) {
             value={form.target}
             onChange={(e) => setForm((f) => ({ ...f, target: e.target.value }))}
             placeholder="target"
-            className="w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm"
+            className="w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm"
           />
           <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Set</button>
         </form>

@@ -82,7 +82,7 @@ export default function SpandanConnector({ courseId, onSynced }) {
         </label>
         <label className="flex items-center gap-2">
           <span className="text-xs text-slate-400">correctness basis</span>
-          <select value={basis} onChange={(e) => setBasis(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5">
+          <select value={basis} onChange={(e) => setBasis(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-1.5">
             <option value="max">points ÷ max</option>
             <option value="top">points ÷ day top</option>
           </select>
