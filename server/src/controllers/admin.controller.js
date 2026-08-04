@@ -42,10 +42,10 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       { $match: { createdAt: { $gte: since } } },
       {
         $group: {
-          _id: '$$null',
+          _id: null,
           totalAmount: { $sum: '$amount' },
           totalEarned: { $sum: { $cond: [{ $gt: ['$amount', 0] }, '$amount', 0] } },
-          totalSpent: { $sum: { $cond: [{ $lt: ['$amount', 0] }, { $abs: '$amount' }, 0] } },
+          totalSpent: { $sum: { $cond: [{ $lt: ['$amount', 0] }, { $abs: ['$amount'] }, 0] } },
         },
       },
     ]),
