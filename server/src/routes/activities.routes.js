@@ -17,6 +17,8 @@ import {
   listActivityCommitments,
   closeActivityCommitments,
 } from '../controllers/commitments.controller.js';
+import { myChecklist, submitChecklist } from '../controllers/checklist.controller.js';
+import { submitChecklistSchema } from '../validators/checklist.schema.js';
 import peerRoutes from './peer.routes.js';
 
 // Mounted at /courses/:courseId/activities (mergeParams). requireAuth already ran on the
@@ -38,6 +40,10 @@ router.get('/:activityId/results', requireCourseRole('teacher'), loadActivity, a
 router.post('/:activityId/commit', requireCourseRole('student'), loadActivity, pledgeCommitment);
 router.get('/:activityId/commitments', requireCourseRole('teacher'), loadActivity, listActivityCommitments);
 router.post('/:activityId/commitments/close', requireCourseRole('teacher'), loadActivity, closeActivityCommitments);
+
+// Checklist: students tick off their own items (teachers read progress via /results).
+router.get('/:activityId/checklist/mine', requireCourseRole('student'), loadActivity, myChecklist);
+router.post('/:activityId/checklist', requireCourseRole('student'), loadActivity, validate(submitChecklistSchema), submitChecklist);
 
 // Peer-review workflow (submit / review / assign / finalize).
 router.use('/:activityId/peer', peerRoutes);

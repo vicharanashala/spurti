@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import StudentPeerPanel from './StudentPeerPanel.jsx';
+import StudentChecklistPanel from './StudentChecklistPanel.jsx';
 
 const COMMIT_STYLE = {
   pledged: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -40,15 +41,17 @@ export default function StudentActivities({ courseId }) {
           const status = commits[String(id)];
           const canPledge = a.commitments?.enabled && a.status !== 'closed' && !status;
           const isPeer = a.type === 'peerReview';
+          const isChecklist = a.type === 'checklist';
+          const expandable = isPeer || isChecklist;
           const open = openId === id;
           return (
             <li key={id} className="py-2.5">
               <div className="flex items-center justify-between gap-3">
                 <button
-                  onClick={() => isPeer && setOpenId(open ? null : id)}
-                  className={`flex items-center gap-2 text-left ${isPeer ? '' : 'cursor-default'}`}
+                  onClick={() => expandable && setOpenId(open ? null : id)}
+                  className={`flex items-center gap-2 text-left ${expandable ? '' : 'cursor-default'}`}
                 >
-                  {isPeer && <span className={`text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}>▸</span>}
+                  {expandable && <span className={`text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`}>▸</span>}
                   <span>{a.title} <span className="text-xs text-slate-400">· {a.type}</span></span>
                 </button>
                 <div className="flex items-center gap-2">
@@ -65,6 +68,7 @@ export default function StudentActivities({ courseId }) {
                 </div>
               </div>
               {open && isPeer && <StudentPeerPanel courseId={courseId} activity={a} />}
+              {open && isChecklist && <StudentChecklistPanel courseId={courseId} activity={a} />}
             </li>
           );
         })}

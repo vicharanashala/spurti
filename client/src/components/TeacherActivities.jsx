@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, apiUpload } from '../lib/api.js';
 import TeacherPeerPanel from './TeacherPeerPanel.jsx';
+import TeacherChecklistPanel from './TeacherChecklistPanel.jsx';
 import ConnectorResultsPanel from './ConnectorResultsPanel.jsx';
 
 const STATUS_STYLE = {
@@ -221,6 +222,9 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const [duration, setDuration] = useState(60);
   const [prompt, setPrompt] = useState('');
   const [reviewers, setReviewers] = useState(3);
+  const [itemsText, setItemsText] = useState('');
+  const [minRequired, setMinRequired] = useState(1);
+  const [checklistSp, setChecklistSp] = useState(10);
   const [err, setErr] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -244,19 +248,26 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const create = async (e) => {
     e.preventDefault();
     setErr(null);
-    const config =
-      type === 'peerReview'
-        ? { prompt: prompt.trim(), reviewersPerSubmission: Number(reviewers) }
-        : { durationMinutes: Number(duration) };
+    let config = { durationMinutes: Number(duration) };
+    if (type === 'peerReview') config = { prompt: prompt.trim(), reviewersPerSubmission: Number(reviewers) };
+    else if (type === 'checklist') {
+      config = {
+        items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean),
+        minRequired: Number(minRequired),
+        sp: Number(checklistSp),
+      };
+    }
     try {
       const d = await api(`/courses/${courseId}/activities`, { method: 'POST', body: { type, title: title.trim(), config } });
       setTitle('');
       setPrompt('');
+      setItemsText('');
       setCreating(false);
       setOpenId(d.activity.id ?? d.activity._id);
       load();
     } catch (e2) {
-      setErr(e2.message);
+      const details = e2.details ? Object.values(e2.details).flat().join('; ') : '';
+      setErr(details ? `${e2.message}: ${details}` : e2.message);
     }
   };
 
@@ -292,6 +303,18 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 min
               </label>
             )}
+            {type === 'checklist' && (
+              <>
+                <label className="text-sm text-slate-500 flex items-center gap-1">
+                  min items
+                  <input type="number" min="1" value={minRequired} onChange={(e) => setMinRequired(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                </label>
+                <label className="text-sm text-slate-500 flex items-center gap-1">
+                  SP
+                  <input type="number" min="1" value={checklistSp} onChange={(e) => setChecklistSp(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                </label>
+              </>
+            )}
             {type === 'peerReview' && (
               <label className="text-sm text-slate-500 flex items-center gap-1">
                 reviewers
@@ -300,6 +323,16 @@ export default function TeacherActivities({ courseId, students, enabledModules }
             )}
             <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
           </div>
+          {type === 'checklist' && (
+            <textarea
+              required
+              rows={4}
+              value={itemsText}
+              onChange={(e) => setItemsText(e.target.value)}
+              placeholder="One question / assignment per line"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            />
+          )}
           {type === 'peerReview' && (
             <textarea
               required
@@ -342,6 +375,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 <AttendancePanel courseId={courseId} activity={a} students={students} onChange={load} />
               )}
               {open && a.type === 'peerReview' && <TeacherPeerPanel courseId={courseId} activity={a} onChange={load} />}
+              {open && a.type === 'checklist' && <TeacherChecklistPanel courseId={courseId} activity={a} />}
               {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </div>
           );
