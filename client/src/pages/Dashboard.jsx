@@ -36,6 +36,7 @@ export default function Dashboard() {
   const [modules, setModules] = useState(['attendance', 'leaderboards', 'goals', 'rewards']);
   const [err, setErr] = useState(null);
   const canCreate = user.role === 'teacher' || user.role === 'admin';
+  const isAdmin = user.role === 'admin';
 
   const load = useCallback(() => {
     api('/courses')
@@ -66,7 +67,13 @@ export default function Dashboard() {
             <h1 className="text-2xl font-semibold">Welcome, {user.name.split(' ')[0]} 👋</h1>
             <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Your courses</p>
           </div>
-          {canCreate && (
+          <div className="flex items-center gap-3">
+            {isAdmin && (
+              <Link to="/admin/analytics" className="text-sm rounded-lg border border-violet-300 dark:border-violet-600 text-violet-600 dark:text-violet-400 px-3 py-2 hover:bg-violet-50 dark:hover:bg-violet-500/10">
+                Analytics
+              </Link>
+            )}
+            {canCreate && (
             <button
               onClick={() => setCreating((v) => !v)}
               className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 transition"
@@ -74,6 +81,7 @@ export default function Dashboard() {
               {creating ? 'Cancel' : '+ New course'}
             </button>
           )}
+          </div>
         </div>
 
         {creating && (
