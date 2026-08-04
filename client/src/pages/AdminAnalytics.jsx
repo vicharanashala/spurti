@@ -6,7 +6,7 @@ export default function AdminAnalytics() {
   const [days, setDays] = useState(30);
 
   useEffect(() => {
-    api(`/admin/analytics?days=${days}`).then(setData).catch(() => setData(null));
+    api(`/api/admin/analytics?days=${days}`).then((d) => setData(d)).catch((e) => { console.error(e); setData({ error: true }); });
   }, [days]);
 
   return (
@@ -22,6 +22,8 @@ export default function AdminAnalytics() {
 
       {!data ? (
         <p className="text-sm text-slate-400">Loading analytics…</p>
+      ) : data.error ? (
+        <p className="text-sm text-rose-500">Failed to load analytics. Check server logs.</p>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
@@ -48,7 +50,7 @@ export default function AdminAnalytics() {
         </div>
       )}
 
-      {data && (
+      {data && !data.error && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
           <h3 className="text-sm font-medium mb-3">SP Flow (net: {data.spFlow.net})</h3>
           <div className="grid sm:grid-cols-3 gap-4 text-sm">
