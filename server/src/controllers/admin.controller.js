@@ -31,11 +31,13 @@ export const listUsers = asyncHandler(async (req, res) => {
 // - SP flow (earned, spent, net) in the time window
 // - awards by source
 // - redemptions by status
+// - user-wise SP totals
+// - teacher-wise course stats
 export const getAnalytics = asyncHandler(async (req, res) => {
   const { days = 30 } = req.validatedQuery.days ?? 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const [userAgg, courseCount, txAgg, redemptionAgg] = await Promise.all([
+  const [userAgg, courseCount, txAgg, redemptionAgg, userSpAgg, teacherCoursesAgg] = await Promise.all([
     User.aggregate([{ $match: { isActive: true } }, { $group: { _id: '$role', count: { $sum: 1 } } }]),
     Course.countDocuments({ status: 'active' }),
     SpTransaction.aggregate([
@@ -53,6 +55,31 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       { $match: { createdAt: { $gte: since } } },
       { $group: { _id: '$status', count: { $sum: 1 }, totalSp: { $sum: '$costSp' } } },
     ]),
+    SpTransaction.aggregate([
+      { $match: { createdAt: { $gte: since } } },
+      { $group: { _id: '$userId', total: { $sum: '$amount' } } },
+      { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'user' } },
+      { $unwind: '$user' },
+      { $project: { name: '$user.name', email: '$user.email', role: '$user.role', total: 1 } },
+    ]),
+    Course.aggregate([
+      {
+        $lookup: {
+          from: 'memberships', localField: '_id', foreignField: 'courseId', as: 'members',
+        },
+      },
+      {
+        $lookup: { from: 'users', localField: 'ownerId', foreignField: '_id', as: 'owner' },
+      },
+      { $unwind: '$owner' },
+      {
+        $group: {
+          _id: '$owner.email',
+          ownerName: { $first: '$owner.name' },
+          courseCount: { $sum: 1 },
+        },
+      },
+    ]),
   ]);
 
   const usersByRole = { admin: 0, teacher: 0, student: 0 };
@@ -60,6 +87,13 @@ export const getAnalytics = asyncHandler(async (req, res) => {
 
   const tx = txAgg[0] || {};
   const userTotals = usersByRole.admin + usersByRole.teacher + usersByRole.student;
+
+  const txAggBySource = await SpTransaction.aggregate([
+    { $match: { createdAt: { $gte: since } } },
+    { $group: { _id: '$source', count: { $sum: 1 }, total: { $sum: '$amount' } } },
+  ]);
+  const awardsBySource = {};
+  for (const s of txAggBySource) awardsBySource[s._id] = { count: s.count, total: s.total };
 
   res.json({
     totalUsers: userTotals,
@@ -75,5 +109,8 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       acc[r._id] = { count: r.count, totalSp: r.totalSp };
       return acc;
     }, {}),
+    userWiseSP: userSpAgg,
+    teacherCourses: teacherCoursesAgg,
+    awardsBySource,
   });
 });
