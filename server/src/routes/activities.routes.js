@@ -20,6 +20,7 @@ import {
 import { myChecklist, submitChecklist } from '../controllers/checklist.controller.js';
 import { submitChecklistSchema } from '../validators/checklist.schema.js';
 import peerRoutes from './peer.routes.js';
+import endorsementRoutes from './endorsement.routes.js';
 
 // Mounted at /courses/:courseId/activities (mergeParams). requireAuth already ran on the
 // parent courses router.
@@ -47,5 +48,8 @@ router.post('/:activityId/checklist', requireCourseRole('student'), loadActivity
 
 // Peer-review workflow (submit / review / assign / finalize).
 router.use('/:activityId/peer', peerRoutes);
+
+// Peer-endorsement chain (request / respond / seed roots / graph).
+router.use('/:activityId/endorsement', endorsementRoutes);
 
 export default router;

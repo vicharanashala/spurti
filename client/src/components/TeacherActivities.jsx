@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api, apiUpload } from '../lib/api.js';
 import TeacherPeerPanel from './TeacherPeerPanel.jsx';
 import TeacherChecklistPanel from './TeacherChecklistPanel.jsx';
+import TeacherEndorsementPanel from './TeacherEndorsementPanel.jsx';
 import ConnectorResultsPanel from './ConnectorResultsPanel.jsx';
 
 const STATUS_STYLE = {
@@ -225,6 +226,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const [itemsText, setItemsText] = useState('');
   const [minRequired, setMinRequired] = useState(1);
   const [checklistSp, setChecklistSp] = useState(10);
+  const [endorse, setEndorse] = useState({ sp: 5, cooldownMinutes: 60, perMentor: 5, mentorsPerItem: 3 });
   const [err, setErr] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -255,6 +257,14 @@ export default function TeacherActivities({ courseId, students, enabledModules }
         items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean),
         minRequired: Number(minRequired),
         sp: Number(checklistSp),
+      };
+    } else if (type === 'peerEndorsement') {
+      config = {
+        items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean),
+        spPerValidEndorsement: Number(endorse.sp),
+        cooldownMinutes: Number(endorse.cooldownMinutes),
+        maxEndorsementsPerMentor: Number(endorse.perMentor),
+        maxMentorsPerItem: Number(endorse.mentorsPerItem),
       };
     }
     try {
@@ -315,6 +325,24 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 </label>
               </>
             )}
+            {type === 'peerEndorsement' &&
+              [
+                ['SP each', 'sp', 0],
+                ['cooldown min', 'cooldownMinutes', 0],
+                ['max/mentor', 'perMentor', 1],
+                ['mentors/topic', 'mentorsPerItem', 1],
+              ].map(([label, key, min]) => (
+                <label key={key} className="text-sm text-slate-500 flex items-center gap-1">
+                  {label}
+                  <input
+                    type="number"
+                    min={min}
+                    value={endorse[key]}
+                    onChange={(e) => setEndorse((c) => ({ ...c, [key]: e.target.value }))}
+                    className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm"
+                  />
+                </label>
+              ))}
             {type === 'peerReview' && (
               <label className="text-sm text-slate-500 flex items-center gap-1">
                 reviewers
@@ -323,13 +351,13 @@ export default function TeacherActivities({ courseId, students, enabledModules }
             )}
             <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
           </div>
-          {type === 'checklist' && (
+          {(type === 'checklist' || type === 'peerEndorsement') && (
             <textarea
               required
               rows={4}
               value={itemsText}
               onChange={(e) => setItemsText(e.target.value)}
-              placeholder="One question / assignment per line"
+              placeholder={type === 'checklist' ? 'One question / assignment per line' : 'One topic per line — students get endorsed into these'}
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
             />
           )}
@@ -376,6 +404,9 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               )}
               {open && a.type === 'peerReview' && <TeacherPeerPanel courseId={courseId} activity={a} onChange={load} />}
               {open && a.type === 'checklist' && <TeacherChecklistPanel courseId={courseId} activity={a} />}
+              {open && a.type === 'peerEndorsement' && (
+                <TeacherEndorsementPanel courseId={courseId} activity={a} students={students} />
+              )}
               {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </div>
           );

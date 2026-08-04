@@ -62,6 +62,18 @@ Integration model: **pull connectors** (Spurti fetches from a configurable API e
 - **Vibe (course completion)** — teacher enables Vibe, adds course API(s); Spurti fetches each student's **completion %** → banded SP. A student may have **multiple video courses**; each course is a source.
 - **Exit ticket** — either **Google-Form based** (import responses) or **platform/API based** (ask for the API when platform-based). Fill ticket → SP.
 - **Generic activity template (SPA-like)** — teacher defines a number of questions/assignments and the **minimum count a student must finish**; completing ≥ minimum → SP.
+- **Peer endorsement chain (teach-to-learn)** — workflow plugin. The teacher seeds the first
+  holder of each topic; a holder can endorse a peer into that topic after checking them
+  (short viva), and that peer can then endorse others — a directed trust graph rooted at the
+  teacher. Collusion resistance, all enforced server-side against the DB: endorser must
+  already hold the item; no self-endorsement; **no mutual endorsement** (if A ever endorsed B,
+  B may never endorse A — course-wide, permanent); per-mentor cooldown; caps on endorsements
+  per mentor and mentors per item; pending requests expire.
+  **SP:** a **flat, capped** award to the mentor per valid endorsement, idempotent per
+  endorsement. Deliberately *not* the staked variant seen elsewhere — no deposits and no
+  penalty for a bad endorsement (positive-only SP), and no percentage-of-balance math
+  (it compounds inequality: the same action would pay a rich student more than a poor one).
+  A read-only PageRank over the graph is a display only and never feeds SP.
 (We build + enhance these one at a time.)
 
 ## Testing

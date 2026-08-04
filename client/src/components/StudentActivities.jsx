@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import StudentPeerPanel from './StudentPeerPanel.jsx';
 import StudentChecklistPanel from './StudentChecklistPanel.jsx';
+import StudentEndorsementPanel from './StudentEndorsementPanel.jsx';
 
 const COMMIT_STYLE = {
   pledged: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -42,7 +43,8 @@ export default function StudentActivities({ courseId }) {
           const canPledge = a.commitments?.enabled && a.status !== 'closed' && !status;
           const isPeer = a.type === 'peerReview';
           const isChecklist = a.type === 'checklist';
-          const expandable = isPeer || isChecklist;
+          const isEndorsement = a.type === 'peerEndorsement';
+          const expandable = isPeer || isChecklist || isEndorsement;
           const open = openId === id;
           return (
             <li key={id} className="py-2.5">
@@ -69,6 +71,7 @@ export default function StudentActivities({ courseId }) {
               </div>
               {open && isPeer && <StudentPeerPanel courseId={courseId} activity={a} />}
               {open && isChecklist && <StudentChecklistPanel courseId={courseId} activity={a} />}
+              {open && isEndorsement && <StudentEndorsementPanel courseId={courseId} activity={a} />}
             </li>
           );
         })}

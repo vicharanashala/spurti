@@ -20,6 +20,7 @@ Full architecture and the phase-by-phase build plan live in [`docs/PLAN.md`](doc
   | 🗓️ **Attendance** | Zoom-CSV import or manual marking → banded SP by attendance % |
   | 🔍 **Peer Review** | Students blind-review each other; median-based **outlier rejection**; SP for authors + honest reviewers |
   | ✅ **Checklist** | Teacher lists questions/assignments + a minimum count; students tick items off → flat SP once the minimum is reached |
+  | 🤝 **Peer Endorsement Chain** | Teach-to-learn: the teacher seeds the first holder of a topic; a holder endorses a peer after checking them, and that peer can endorse others → flat SP per valid endorsement (no staking, nothing deducted) |
   | 📊 **Spandan Polls** | Sync poll sessions from the Spandan Research API → banded SP by correctness |
   | 🎬 **Vibe Courses** | Sync video-course completion from Vibe (multi-course) → banded SP by completion % |
   | 🏆 **Leaderboards & Leagues** | Weekly reset boards, a 5-tier league ladder (promote/relegate), monthly seasons, opt-in hide |
@@ -134,7 +135,7 @@ Base URL `http://localhost:4000/api`.
 - `POST /auth/register` · `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me`
 - `GET /modules` · `GET /plugins` — module/plugin catalogs
 - `GET|POST /courses`, `GET|PATCH /courses/:id`, `.../members`
-- Per course: `.../sp/*` (award, balances, ledger), `.../activities/*` (+ `/peer/*`),
+- Per course: `.../sp/*` (award, balances, ledger), `.../activities/*` (+ `/peer/*`, `/endorsement/*`),
   `.../goals`, `.../commitments`, `.../leaderboards/*`, `.../rewards` & `.../redemptions`,
   `.../connectors/:type/*` (Spandan, Vibe)
 
@@ -143,8 +144,8 @@ Base URL `http://localhost:4000/api`.
 ## Status & roadmap
 
 Built and tested: the core engine (auth/RBAC, courses, SP ledger), **Attendance**, **Checklist**,
-**Goals & Commitments**, **Leaderboards/Leagues/Seasons**, **Rewards store**, **Peer Review**, and
-the **Spandan** + **Vibe** connectors, plus the module-bucket UI.
+**Goals & Commitments**, **Leaderboards/Leagues/Seasons**, **Rewards store**, **Peer Review**,
+**Peer Endorsement Chain**, and the **Spandan** + **Vibe** connectors, plus the module-bucket UI.
 
 Planned next (see `docs/PLAN.md`): **Exit tickets**, a generic
 **Integration API** (per-course API keys for orgs/LMS to push data), and **LTI 1.3** (SSO +
