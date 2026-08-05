@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, apiUpload } from '../lib/api.js';
 import TeacherPeerPanel from './TeacherPeerPanel.jsx';
+import TeacherExitTicketPanel from './TeacherExitTicketPanel.jsx';
 import ConnectorResultsPanel from './ConnectorResultsPanel.jsx';
 
 const STATUS_STYLE = {
@@ -221,6 +222,10 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const [duration, setDuration] = useState(60);
   const [prompt, setPrompt] = useState('');
   const [reviewers, setReviewers] = useState(3);
+  const [spPerTicket, setSpPerTicket] = useState(5);
+  const [allowMultiple, setAllowMultiple] = useState(false);
+  const [maxResponses, setMaxResponses] = useState(5);
+  const [questions, setQuestions] = useState([{ prompt: '', type: 'text' }]);
   const [err, setErr] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -247,11 +252,25 @@ export default function TeacherActivities({ courseId, students, enabledModules }
     const config =
       type === 'peerReview'
         ? { prompt: prompt.trim(), reviewersPerSubmission: Number(reviewers) }
-        : { durationMinutes: Number(duration) };
+        : type === 'exitTicket'
+          ? {
+              spPerTicket: Number(spPerTicket),
+              allowMultiple,
+              maxResponses: Number(maxResponses),
+              questions: questions
+                .filter((q) => q.prompt.trim())
+                .map((q) => ({ prompt: q.prompt.trim(), type: q.type })),
+            }
+          : { durationMinutes: Number(duration) };
+    if (type === 'exitTicket' && config.questions.length === 0) {
+      setErr('Add at least one question');
+      return;
+    }
     try {
       const d = await api(`/courses/${courseId}/activities`, { method: 'POST', body: { type, title: title.trim(), config } });
       setTitle('');
       setPrompt('');
+      setQuestions([{ prompt: '', type: 'text' }]);
       setCreating(false);
       setOpenId(d.activity.id ?? d.activity._id);
       load();
@@ -259,6 +278,8 @@ export default function TeacherActivities({ courseId, students, enabledModules }
       setErr(e2.message);
     }
   };
+
+  const updateQuestion = (i, patch) => setQuestions((qs) => qs.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
 
   return (
     <div className="mt-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
@@ -298,6 +319,24 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 <input type="number" min="1" max="10" value={reviewers} onChange={(e) => setReviewers(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
               </label>
             )}
+            {type === 'exitTicket' && (
+              <>
+                <label className="text-sm text-slate-500 flex items-center gap-1">
+                  SP/ticket
+                  <input type="number" min="0" value={spPerTicket} onChange={(e) => setSpPerTicket(e.target.value)} className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                </label>
+                <label className="text-sm text-slate-500 flex items-center gap-1">
+                  <input type="checkbox" checked={allowMultiple} onChange={(e) => setAllowMultiple(e.target.checked)} />
+                  allow multiple
+                </label>
+                {allowMultiple && (
+                  <label className="text-sm text-slate-500 flex items-center gap-1">
+                    max
+                    <input type="number" min="1" value={maxResponses} onChange={(e) => setMaxResponses(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                  </label>
+                )}
+              </>
+            )}
             <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
           </div>
           {type === 'peerReview' && (
@@ -309,6 +348,35 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               placeholder="Prompt / question for students to respond to"
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
             />
+          )}
+          {type === 'exitTicket' && (
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+              <p className="text-xs text-slate-400">Questions students must answer to complete the ticket.</p>
+              {questions.map((q, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={q.prompt}
+                    onChange={(e) => updateQuestion(i, { prompt: e.target.value })}
+                    placeholder={`Question ${i + 1}`}
+                    className="flex-1 min-w-48 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+                  />
+                  <select value={q.type} onChange={(e) => updateQuestion(i, { type: e.target.value })} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm">
+                    <option value="text">Text</option>
+                    <option value="rating">Rating (1–5)</option>
+                  </select>
+                  <button type="button" onClick={() => setQuestions((qs) => qs.filter((_, idx) => idx !== i))} className="text-xs text-rose-500 hover:underline">
+                    remove
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setQuestions((qs) => [...qs, { prompt: '', type: 'text' }])}
+                className="text-xs text-violet-600 dark:text-violet-400 hover:underline"
+              >
+                + add question
+              </button>
+            </div>
           )}
         </form>
       )}
@@ -342,6 +410,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 <AttendancePanel courseId={courseId} activity={a} students={students} onChange={load} />
               )}
               {open && a.type === 'peerReview' && <TeacherPeerPanel courseId={courseId} activity={a} onChange={load} />}
+              {open && a.type === 'exitTicket' && <TeacherExitTicketPanel courseId={courseId} activity={a} onChange={load} />}
               {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </div>
           );

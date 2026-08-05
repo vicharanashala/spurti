@@ -37,7 +37,7 @@ export const getAnalytics = asyncHandler(async (req, res) => {
   const { days = 30 } = req.validatedQuery.days ?? 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const [userAgg, courseCount, txAgg, redemptionAgg, userSpAgg, teacherCoursesAgg] = await Promise.all([
+  const [userAgg, courseCount, txAgg, redemptionAgg, userSpAgg, teacherCoursesAgg, spOverTimeAgg] = await Promise.all([
     User.aggregate([{ $match: { isActive: true } }, { $group: { _id: '$role', count: { $sum: 1 } } }]),
     Course.countDocuments({ status: 'active' }),
     SpTransaction.aggregate([
@@ -80,6 +80,18 @@ export const getAnalytics = asyncHandler(async (req, res) => {
         },
       },
     ]),
+    SpTransaction.aggregate([
+      { $match: { createdAt: { $gte: since } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          earned: { $sum: { $cond: [{ $gt: ['$amount', 0] }, '$amount', 0] } },
+          spent: { $sum: { $cond: [{ $lt: ['$amount', 0] }, { $abs: ['$amount'] }, 0] } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
   ]);
 
   const usersByRole = { admin: 0, teacher: 0, student: 0 };
@@ -109,6 +121,7 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       acc[r._id] = { count: r.count, totalSp: r.totalSp };
       return acc;
     }, {}),
+    spOverTime: spOverTimeAgg.map((d) => ({ date: d._id, earned: d.earned, spent: d.spent, count: d.count })),
     userWiseSP: userSpAgg,
     teacherCourses: teacherCoursesAgg,
     awardsBySource,

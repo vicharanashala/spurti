@@ -10,7 +10,7 @@ const courseSchema = new mongoose.Schema(
     timezone: { type: String, default: 'Asia/Kolkata' }, // drives weekly resets (Phase 6)
     status: { type: String, enum: ['active', 'archived'], default: 'active', index: true },
     // Which optional modules the teacher enabled for this course (from the module catalog).
-    enabledModules: { type: [String], default: ['attendance', 'leaderboards', 'goals', 'rewards'] },
+    enabledModules: { type: [String], default: ['attendance', 'exitTicket', 'leaderboards', 'goals', 'rewards'] },
     settings: {
       goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)
       seasonRewardSp: { type: [Number], default: [50, 30, 20] }, // top-3 season-end bonuses

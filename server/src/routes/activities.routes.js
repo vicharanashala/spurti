@@ -18,6 +18,7 @@ import {
   closeActivityCommitments,
 } from '../controllers/commitments.controller.js';
 import peerRoutes from './peer.routes.js';
+import exitTicketRoutes from './exitTicket.routes.js';
 
 // Mounted at /courses/:courseId/activities (mergeParams). requireAuth already ran on the
 // parent courses router.
@@ -41,5 +42,8 @@ router.post('/:activityId/commitments/close', requireCourseRole('teacher'), load
 
 // Peer-review workflow (submit / review / assign / finalize).
 router.use('/:activityId/peer', peerRoutes);
+
+// Exit-ticket submissions (student submit / mine).
+router.use('/:activityId/exit-ticket', exitTicketRoutes);
 
 export default router;

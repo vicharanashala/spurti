@@ -49,6 +49,8 @@ async function run() {
   } else {
     console.log('  [exists]  course  Demo Course');
   }
+  // Newer modules aren't in old defaults — enable them on the demo course (idempotent).
+  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: 'exitTicket' } });
 
   const week = isoWeek(new Date());
   const memberOps = [
