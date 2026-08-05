@@ -3,7 +3,6 @@
 // sections appear. SP ledger + student dashboard are always on and not listed here.
 export const MODULE_CATALOG = [
   { key: 'attendance', name: 'Attendance', category: 'activity', emoji: '🗓️', description: 'Session attendance via Zoom CSV or manual marking; banded SP.' },
-  { key: 'peerReview', name: 'Peer Review', category: 'activity', emoji: '🔍', description: 'Students blind-review each other; outlier-rejected grading.' },
   { key: 'exitTicket', name: 'Exit Tickets', category: 'activity', emoji: '🎟️', description: 'Students fill a short ticket to close a session; completing it earns SP.' },
   { key: 'spandan', name: 'Spandan Polls', category: 'connector', emoji: '📊', description: 'Sync poll sessions from the Spandan API; SP by correctness.' },
   { key: 'vibe', name: 'Vibe Courses', category: 'connector', emoji: '🎬', description: 'Sync video-course completion from Vibe; SP by completion %.' },

@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
-import StudentPeerPanel from './StudentPeerPanel.jsx';
 import StudentExitTicketPanel from './StudentExitTicketPanel.jsx';
 
 const COMMIT_STYLE = {
@@ -40,7 +39,7 @@ export default function StudentActivities({ courseId }) {
           const id = a.id ?? a._id;
           const status = commits[String(id)];
           const canPledge = a.commitments?.enabled && a.status !== 'closed' && !status;
-          const expandable = a.type === 'peerReview' || a.type === 'exitTicket';
+          const expandable = a.type === 'exitTicket';
           const open = openId === id;
           return (
             <li key={id} className="py-2.5">
@@ -65,7 +64,6 @@ export default function StudentActivities({ courseId }) {
                   <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">{a.status}</span>
                 </div>
               </div>
-              {open && a.type === 'peerReview' && <StudentPeerPanel courseId={courseId} activity={a} />}
               {open && a.type === 'exitTicket' && <StudentExitTicketPanel courseId={courseId} activity={a} />}
             </li>
           );

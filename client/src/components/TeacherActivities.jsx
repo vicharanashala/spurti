@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, apiUpload } from '../lib/api.js';
-import TeacherPeerPanel from './TeacherPeerPanel.jsx';
 import TeacherExitTicketPanel from './TeacherExitTicketPanel.jsx';
 import ConnectorResultsPanel from './ConnectorResultsPanel.jsx';
 
@@ -118,7 +117,7 @@ function AttendancePanel({ courseId, activity, students, onChange }) {
               min="0"
               value={commit.bonusSp}
               onChange={(e) => setCommit((c) => ({ ...c, bonusSp: Number(e.target.value) }))}
-              className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1"
+              className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-1"
             />
           </label>
           <label className="flex items-center gap-1 text-slate-500">
@@ -128,7 +127,7 @@ function AttendancePanel({ courseId, activity, students, onChange }) {
               min="0"
               value={commit.thresholdSp}
               onChange={(e) => setCommit((c) => ({ ...c, thresholdSp: Number(e.target.value) }))}
-              className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1"
+              className="w-16 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-1"
             />
           </label>
           <button onClick={saveCommit} className="rounded-lg bg-slate-700 dark:bg-slate-700 text-white px-3 py-1 hover:bg-slate-800">
@@ -220,8 +219,6 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const [type, setType] = useState('attendance');
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState(60);
-  const [prompt, setPrompt] = useState('');
-  const [reviewers, setReviewers] = useState(3);
   const [spPerTicket, setSpPerTicket] = useState(5);
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [maxResponses, setMaxResponses] = useState(5);
@@ -250,10 +247,8 @@ export default function TeacherActivities({ courseId, students, enabledModules }
     e.preventDefault();
     setErr(null);
     const config =
-      type === 'peerReview'
-        ? { prompt: prompt.trim(), reviewersPerSubmission: Number(reviewers) }
-        : type === 'exitTicket'
-          ? {
+      type === 'exitTicket'
+        ? {
               spPerTicket: Number(spPerTicket),
               allowMultiple,
               maxResponses: Number(maxResponses),
@@ -269,7 +264,6 @@ export default function TeacherActivities({ courseId, students, enabledModules }
     try {
       const d = await api(`/courses/${courseId}/activities`, { method: 'POST', body: { type, title: title.trim(), config } });
       setTitle('');
-      setPrompt('');
       setQuestions([{ prompt: '', type: 'text' }]);
       setCreating(false);
       setOpenId(d.activity.id ?? d.activity._id);
@@ -293,7 +287,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
       {creating && (
         <form onSubmit={create} className="mt-3 space-y-2">
           <div className="flex flex-wrap gap-2 items-center">
-            <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm">
+            <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm">
               {available.map((p) => (
                 <option key={p.type} value={p.type}>{p.name}</option>
               ))}
@@ -304,26 +298,20 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title"
-              className="flex-1 min-w-40 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+              className="flex-1 min-w-40 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
             />
             {type === 'attendance' && (
               <label className="text-sm text-slate-500 flex items-center gap-1">
                 duration
-                <input type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                <input type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
                 min
-              </label>
-            )}
-            {type === 'peerReview' && (
-              <label className="text-sm text-slate-500 flex items-center gap-1">
-                reviewers
-                <input type="number" min="1" max="10" value={reviewers} onChange={(e) => setReviewers(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
               </label>
             )}
             {type === 'exitTicket' && (
               <>
                 <label className="text-sm text-slate-500 flex items-center gap-1">
                   SP/ticket
-                  <input type="number" min="0" value={spPerTicket} onChange={(e) => setSpPerTicket(e.target.value)} className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                  <input type="number" min="0" value={spPerTicket} onChange={(e) => setSpPerTicket(e.target.value)} className="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
                 </label>
                 <label className="text-sm text-slate-500 flex items-center gap-1">
                   <input type="checkbox" checked={allowMultiple} onChange={(e) => setAllowMultiple(e.target.checked)} />
@@ -332,23 +320,13 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 {allowMultiple && (
                   <label className="text-sm text-slate-500 flex items-center gap-1">
                     max
-                    <input type="number" min="1" value={maxResponses} onChange={(e) => setMaxResponses(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm" />
+                      <input type="number" min="1" value={maxResponses} onChange={(e) => setMaxResponses(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
                   </label>
                 )}
               </>
             )}
             <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
           </div>
-          {type === 'peerReview' && (
-            <textarea
-              required
-              rows={2}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Prompt / question for students to respond to"
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
-            />
-          )}
           {type === 'exitTicket' && (
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
               <p className="text-xs text-slate-400">Questions students must answer to complete the ticket.</p>
@@ -358,9 +336,9 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                     value={q.prompt}
                     onChange={(e) => updateQuestion(i, { prompt: e.target.value })}
                     placeholder={`Question ${i + 1}`}
-                    className="flex-1 min-w-48 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+                    className="flex-1 min-w-48 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
                   />
-                  <select value={q.type} onChange={(e) => updateQuestion(i, { type: e.target.value })} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-2 text-sm">
+                  <select value={q.type} onChange={(e) => updateQuestion(i, { type: e.target.value })} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm">
                     <option value="text">Text</option>
                     <option value="rating">Rating (1–5)</option>
                   </select>
@@ -409,7 +387,6 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               {open && a.type === 'attendance' && (
                 <AttendancePanel courseId={courseId} activity={a} students={students} onChange={load} />
               )}
-              {open && a.type === 'peerReview' && <TeacherPeerPanel courseId={courseId} activity={a} onChange={load} />}
               {open && a.type === 'exitTicket' && <TeacherExitTicketPanel courseId={courseId} activity={a} onChange={load} />}
               {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </div>

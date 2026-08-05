@@ -51,6 +51,8 @@ async function run() {
   }
   // Newer modules aren't in old defaults — enable them on the demo course (idempotent).
   await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: 'exitTicket' } });
+  // Older modules removed from the catalog — drop them from existing courses.
+  await Course.updateMany({}, { $pull: { enabledModules: 'peerReview' } });
 
   const week = isoWeek(new Date());
   const memberOps = [
