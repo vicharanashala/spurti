@@ -8,6 +8,7 @@ import commitmentRoutes from './commitments.routes.js';
 import leaderboardRoutes from './leaderboards.routes.js';
 import rewardRoutes from './rewards.routes.js';
 import connectorRoutes from './connectors.routes.js';
+import courseIntegrationRoutes from './courseIntegration.routes.js';
 import { validate } from '../middleware/validate.js';
 import {
   createCourseSchema,
@@ -53,5 +54,7 @@ router.use('/:courseId/leaderboards', leaderboardRoutes);
 router.use('/:courseId', rewardRoutes);
 // External data connectors (Spandan, …).
 router.use('/:courseId/connectors', connectorRoutes);
+// Push-Integration API key management (teacher).
+router.use('/:courseId/integration', courseIntegrationRoutes);
 
 export default router;

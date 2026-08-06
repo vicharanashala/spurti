@@ -3,6 +3,7 @@ import attendancePlugin from './attendance/index.js';
 import spandanPollPlugin from './spandanPoll/index.js';
 import vibeCoursePlugin from './vibeCourse/index.js';
 import exitTicketPlugin from './exitTicket/index.js';
+import genericPlugin from './generic/index.js';
 
 // The plugin registry. Adding a new activity type = implement the plugin contract
 // ({ type, name, description, kind, ingestModes, configSchema, ingest?, results? }) and
@@ -12,6 +13,7 @@ const registry = new Map([
   [spandanPollPlugin.type, spandanPollPlugin],
   [vibeCoursePlugin.type, vibeCoursePlugin],
   [exitTicketPlugin.type, exitTicketPlugin],
+  [genericPlugin.type, genericPlugin],
 ]);
 
 export function getPlugin(type) {

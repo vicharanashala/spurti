@@ -2,7 +2,7 @@
 
 A programmable, **per-course reward engine** built on **Spurti Points (SP)**. SPEngine is a
 standalone MERN application: a teacher spins up a course, **enables the modules they want**
-from a bucket (attendance, peer review, Spandan polls, Vibe courses, leaderboards, rewards,
+from a bucket (attendance, exit tickets, generic activities, Spandan polls, Vibe courses, leaderboards, rewards,
 goals…), and awards SP through those modules. Students earn SP, set goals, make commitments,
 climb weekly/league leaderboards, and redeem rewards. An admin oversees everything.
 
@@ -18,7 +18,8 @@ Full architecture and the phase-by-phase build plan live in [`docs/PLAN.md`](doc
   | Module | What it does |
   |---|---|
   | 🗓️ **Attendance** | Zoom-CSV import or manual marking → banded SP by attendance % |
-  | 🔍 **Peer Review** | Students blind-review each other; median-based **outlier rejection**; SP for authors + honest reviewers |
+  | 🎟️ **Exit Tickets** | In-app ticket or Google-Form CSV import → fixed SP per completed ticket |
+  | 📋 **Generic Activities** | A checklist of questions/assignments; finishing the minimum earns SP once |
   | 📊 **Spandan Polls** | Sync poll sessions from the Spandan Research API → banded SP by correctness |
   | 🎬 **Vibe Courses** | Sync video-course completion from Vibe (multi-course) → banded SP by completion % |
   | 🏆 **Leaderboards & Leagues** | Weekly reset boards, a 5-tier league ladder (promote/relegate), monthly seasons, opt-in hide |
@@ -78,7 +79,7 @@ Teacher or Student account (admin accounts are created only by seeding). A seede
 
 ### Quick tour
 - **Teacher:** *New course* → tick the **modules** you want → open the course → work through the
-  **tabs**: *Members* (enroll by email, award SP), *Activities* (create attendance / peer review),
+  **tabs**: *Members* (enroll by email, award SP), *Activities* (create attendance / exit tickets / generic activities),
   *Connectors* (Spandan / Vibe), *Leaderboards*, *Rewards*, *Settings* (toggle modules anytime).
 - **Student:** open a course → *Home* (SP card, level, goals), *Activities* (submit / commit),
   *Leaderboards*, *Rewards* (spend SP).
@@ -142,12 +143,12 @@ Base URL `http://localhost:4000/api`.
 ## Status & roadmap
 
 Built and tested: the core engine (auth/RBAC, courses, SP ledger), **Attendance**, **Goals &
-Commitments**, **Leaderboards/Leagues/Seasons**, **Rewards store**, **Peer Review**, and the
-**Spandan** + **Vibe** connectors, plus the module-bucket UI.
+Commitments**, **Leaderboards/Leagues/Seasons**, **Rewards store**, **Exit Tickets**, **Generic
+Activities**, the **Spandan** + **Vibe** connectors, and the module-bucket UI.
 
-Planned next (see `docs/PLAN.md`): **Exit tickets**, a **generic SPA-style activity**, a generic
-**Integration API** (per-course API keys for orgs/LMS to push data), and **LTI 1.3** (SSO +
-roster + gradebook passback) for turnkey LMS integration.
+Planned next (see `docs/PLAN.md`): the generic **Integration API** (per-course API keys for
+orgs/LMS to push data) and **LTI 1.3** (SSO + roster + gradebook passback) for turnkey LMS
+integration, plus **Project Phases** workflow activities.
 
 ## Security note
 

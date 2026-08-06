@@ -18,6 +18,7 @@ import {
   closeActivityCommitments,
 } from '../controllers/commitments.controller.js';
 import exitTicketRoutes from './exitTicket.routes.js';
+import genericRoutes from './generic.routes.js';
 
 // Mounted at /courses/:courseId/activities (mergeParams). requireAuth already ran on the
 // parent courses router.
@@ -41,5 +42,7 @@ router.post('/:activityId/commitments/close', requireCourseRole('teacher'), load
 
 // Exit-ticket submissions (student submit / mine).
 router.use('/:activityId/exit-ticket', exitTicketRoutes);
+// Generic activity checklist (student submit / mine).
+router.use('/:activityId/generic', genericRoutes);
 
 export default router;

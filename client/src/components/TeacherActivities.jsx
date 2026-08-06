@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, apiUpload } from '../lib/api.js';
 import TeacherExitTicketPanel from './TeacherExitTicketPanel.jsx';
+import TeacherGenericPanel from './TeacherGenericPanel.jsx';
 import ConnectorResultsPanel from './ConnectorResultsPanel.jsx';
 
 const STATUS_STYLE = {
@@ -223,6 +224,9 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [maxResponses, setMaxResponses] = useState(5);
   const [questions, setQuestions] = useState([{ prompt: '', type: 'text' }]);
+  const [genericItems, setGenericItems] = useState(['']);
+  const [genericMin, setGenericMin] = useState(1);
+  const [genericSp, setGenericSp] = useState(5);
   const [err, setErr] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -256,15 +260,28 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 .filter((q) => q.prompt.trim())
                 .map((q) => ({ prompt: q.prompt.trim(), type: q.type })),
             }
-          : { durationMinutes: Number(duration) };
+          : type === 'generic'
+            ? {
+                  items: genericItems.filter((i) => i.trim()),
+                  minimum: Number(genericMin),
+                  spOnCompletion: Number(genericSp),
+                }
+            : { durationMinutes: Number(duration) };
     if (type === 'exitTicket' && config.questions.length === 0) {
       setErr('Add at least one question');
+      return;
+    }
+    if (type === 'generic' && config.items.length === 0) {
+      setErr('Add at least one item');
       return;
     }
     try {
       const d = await api(`/courses/${courseId}/activities`, { method: 'POST', body: { type, title: title.trim(), config } });
       setTitle('');
       setQuestions([{ prompt: '', type: 'text' }]);
+      setGenericItems(['']);
+      setGenericMin(1);
+      setGenericSp(5);
       setCreating(false);
       setOpenId(d.activity.id ?? d.activity._id);
       load();
@@ -325,7 +342,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 )}
               </>
             )}
-            <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
+              <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
           </div>
           {type === 'exitTicket' && (
             <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
@@ -354,6 +371,41 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               >
                 + add question
               </button>
+            </div>
+          )}
+          {type === 'generic' && (
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+              <p className="text-xs text-slate-400">Items students check off. Reaching the minimum awards SP once.</p>
+              {genericItems.map((it, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={it}
+                    onChange={(e) => setGenericItems((xs) => xs.map((x, idx) => (idx === i ? e.target.value : x)))}
+                    placeholder={`Item ${i + 1}`}
+                    className="flex-1 min-w-48 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+                  />
+                  <button type="button" onClick={() => setGenericItems((xs) => xs.filter((_, idx) => idx !== i))} className="text-xs text-rose-500 hover:underline">
+                    remove
+                  </button>
+                </div>
+              ))}
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setGenericItems((xs) => [...xs, ''])}
+                  className="text-xs text-violet-600 dark:text-violet-400 hover:underline"
+                >
+                  + add item
+                </button>
+                <label className="text-sm text-slate-500 flex items-center gap-1">
+                  minimum
+                  <input type="number" min="1" value={genericMin} onChange={(e) => setGenericMin(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-1 text-sm" />
+                </label>
+                <label className="text-sm text-slate-500 flex items-center gap-1">
+                  SP on completion
+                  <input type="number" min="0" value={genericSp} onChange={(e) => setGenericSp(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-1 text-sm" />
+                </label>
+              </div>
             </div>
           )}
         </form>
@@ -388,6 +440,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 <AttendancePanel courseId={courseId} activity={a} students={students} onChange={load} />
               )}
               {open && a.type === 'exitTicket' && <TeacherExitTicketPanel courseId={courseId} activity={a} onChange={load} />}
+              {open && a.type === 'generic' && <TeacherGenericPanel courseId={courseId} activity={a} onChange={load} />}
               {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </div>
           );
