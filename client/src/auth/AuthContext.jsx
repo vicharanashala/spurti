@@ -43,8 +43,17 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Bootstrap a session from an LTI 1.3 launch (server redirects here with ?token=...).
+  // Just stores the token and validates via /auth/me.
+  const acceptLaunchToken = useCallback(async (accessToken) => {
+    tokenStore.set({ accessToken });
+    const d = await api('/auth/me');
+    setUser(d.user);
+    return d.user;
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, acceptLaunchToken }}>{children}</AuthContext.Provider>
   );
 }
 

@@ -18,6 +18,13 @@ const courseSchema = new mongoose.Schema(
       keyHint: { type: String },
       createdAt: { type: Date },
     },
+    // LTI 1.3 mapping: which LMS deployment + context this course is bound to. Set on
+    // first launch; subsequent launches in the same LMS context reuse the course.
+    ltiContext: {
+      issuer: { type: String },
+      deploymentId: { type: String },
+      contextId: { type: String },
+    },
     settings: {
       goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)
       seasonRewardSp: { type: [Number], default: [50, 30, 20] }, // top-3 season-end bonuses
@@ -29,6 +36,13 @@ const courseSchema = new mongoose.Schema(
     },
   },
   { timestamps: true }
+);
+
+// One course per (issuer, deploymentId, contextId). A new context creates a new course;
+// re-launching the same context reuses it.
+courseSchema.index(
+  { 'ltiContext.issuer': 1, 'ltiContext.deploymentId': 1, 'ltiContext.contextId': 1 },
+  { unique: true, partialFilterExpression: { 'ltiContext.contextId': { $type: 'string' } } }
 );
 
 courseSchema.set('toJSON', { virtuals: true, versionKey: false });

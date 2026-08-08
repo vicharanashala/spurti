@@ -4,8 +4,11 @@ import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
 import AdminAnalytics from './pages/AdminAnalytics.jsx';
+import LtiRedirect from './pages/LtiRedirect.jsx';
 
 // Top-level gate: unauthenticated users see Login; authenticated users get the routed app.
+// The /lti/redirect route lives BEFORE the gate so the LTI server-redirect can bootstrap
+// a session (the user is "unauthenticated" until the token from the URL is consumed).
 function App() {
   const { user, loading } = useAuth();
 
@@ -15,10 +18,18 @@ function App() {
     );
   }
 
-  if (!user) return <Login />;
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/lti/redirect" element={<LtiRedirect />} />
+        <Route path="*" element={<Login />} />
+      </Routes>
+    );
+  }
 
   return (
     <Routes>
+      <Route path="/lti/redirect" element={<LtiRedirect />} />
       <Route path="/" element={<Dashboard />} />
       <Route path="/courses/:courseId" element={<CourseDetail />} />
       <Route path="/admin/analytics" element={<AdminAnalytics />} />

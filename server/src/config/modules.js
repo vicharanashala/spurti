@@ -14,7 +14,7 @@ export const MODULE_CATALOG = [
   { key: 'goals', name: 'Goals & Commitments', category: 'feature', emoji: '🎯', status: 'available', needsConnector: false, description: 'Student-set goals + teacher-enabled activity commitments.' },
   // Planned modules — visible in the bucket as "coming soon" (not selectable).
   { key: 'projectPhases', name: 'Project Phases', category: 'activity', emoji: '🧩', status: 'coming-soon', needsConnector: false, description: 'A workflow activity that runs submit → review → finalize phases (coming soon).' },
-  { key: 'lti', name: 'LTI 1.3 (LMS)', category: 'integration', emoji: '🔗', status: 'coming-soon', needsConnector: true, description: 'Sign in from your LMS with roster sync and grade passback (coming soon).' },
+  { key: 'lti', name: 'LTI 1.3 (LMS)', category: 'integration', emoji: '🔗', status: 'available', needsConnector: true, description: 'Sign in from your LMS with SSO (Phase A). Roster sync + grade passback coming in Phase B/C.' },
 ];
 
 export const MODULE_KEYS = MODULE_CATALOG.map((m) => m.key);

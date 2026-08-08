@@ -16,6 +16,13 @@ const schema = z.object({
 
   SEED_ADMIN_EMAIL: z.string().email().default('admin@spengine.local'),
   SEED_ADMIN_PASSWORD: z.string().min(8).default('admin12345'),
+
+  // LTI 1.3 (Phase A — SSO / launch). The tool signs `client_assertion` JWTs with its own
+  // RS256 key (generated on first boot, persisted in the DB) and verifies platform id_tokens
+  // against the LMS's JWKS.
+  LTI_TOOL_BASE_URL: z.string().url().default('http://localhost:4000'),
+  LTI_LAUNCH_PATH: z.string().default('/api/lti/launch'),
+  LTI_DEPLOYMENT_ID: z.string().default('dev-deployment-1'),
 });
 
 const parsed = schema.safeParse(process.env);
