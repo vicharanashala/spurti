@@ -16,6 +16,8 @@ const LTI_CONTEXT = 'https://purl.imsglobal.org/spec/lti/claim/context';
 const LTI_DEPLOYMENT = 'https://purl.imsglobal.org/spec/lti/claim/deployment_id';
 const LTI_RESOURCE_LINK = 'https://purl.imsglobal.org/spec/lti/claim/resource_link';
 const LTI_CUSTOM = 'https://purl.imsglobal.org/spec/lti/claim/custom';
+const LTI_NRPS = 'https://purl.imsglobal.org/spec/lti-nrps/claim/namesroleservice';
+const LTI_AGS = 'https://purl.imsglobal.org/spec/lti-ags/claim/endpoint';
 const LTI_EMAIL = 'email';
 const LTI_NAME = 'name';
 
@@ -153,6 +155,24 @@ export const launch = asyncHandler(async (req, res) => {
       ownerId: user._id,
       ltiContext: { issuer, deploymentId, contextId: context.id },
     });
+  }
+
+  // Keep the course's LTI mapping current: the registered clientId and the NRPS / AGS
+  // service endpoints handed to us in the launch. Needed for Phase B (roster sync) and
+  // Phase C (grade passback) before the teacher triggers them.
+  const nrps = safeClaim(payload, LTI_NRPS);
+  const ags = safeClaim(payload, LTI_AGS);
+  const ltiContext = {
+    issuer,
+    clientId: audience,
+    deploymentId,
+    contextId: context.id,
+    ...(nrps?.context_memberships_url && { nrpsUrl: nrps.context_memberships_url }),
+    ...(ags?.lineitems && { agsUrl: ags.lineitems }),
+  };
+  if (JSON.stringify(ltiContext) !== JSON.stringify(course.ltiContext?.toObject?.() ?? course.ltiContext)) {
+    course.ltiContext = ltiContext;
+    await course.save();
   }
 
   // Upsert membership: bulk-style idempotent upsert with the right per-course role.

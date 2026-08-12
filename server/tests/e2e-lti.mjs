@@ -141,7 +141,12 @@ async function run() {
   }
 
   console.log(failures === 0 ? '\n✔ ALL E2E CHECKS PASSED' : `\n✖ ${failures} E2E CHECK(S) FAILED`);
-  process.exit(failures === 0 ? 0 : 1);
+  // Avoid process.exit(): it races with undici/mongoose handles and crashes on Windows
+  // (libuv assertion). Setting the exit code lets Node drain the loop and exit cleanly.
+  process.exitCode = failures === 0 ? 0 : 1;
 }
 
-run();
+run().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

@@ -26,6 +26,7 @@ import {
   enrollMembers,
   removeMember,
 } from '../controllers/courses.controller.js';
+import { syncCourseRoster } from '../controllers/nrps.controller.js';
 
 const router = Router();
 router.use(requireAuth); // every course route requires a signed-in user
@@ -41,6 +42,8 @@ router.patch('/:courseId', requireCourseRole('teacher'), validate(updateCourseSc
 router.get('/:courseId/members', requireCourseRole('teacher'), validate(listMembersSchema), listMembers);
 router.post('/:courseId/members', requireCourseRole('teacher'), validate(enrollSchema), enrollMembers);
 router.delete('/:courseId/members/:userId', requireCourseRole('teacher'), removeMember);
+// Teacher-triggered LTI NRPS roster sync (Phase B).
+router.post('/:courseId/members/nrps', requireCourseRole('teacher'), syncCourseRoster);
 
 // Course-scoped SP ledger routes (award / balances / history).
 router.use('/:courseId/sp', spRoutes);

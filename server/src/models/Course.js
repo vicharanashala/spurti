@@ -22,8 +22,12 @@ const courseSchema = new mongoose.Schema(
     // first launch; subsequent launches in the same LMS context reuse the course.
     ltiContext: {
       issuer: { type: String },
+      clientId: { type: String },
       deploymentId: { type: String },
       contextId: { type: String },
+      // Service endpoints handed to us in the launch id_token (Phase B/C).
+      nrpsUrl: { type: String },
+      agsUrl: { type: String },
     },
     settings: {
       goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)
