@@ -9,6 +9,9 @@
 //                                 mints a bearer access_token for service calls.
 //   - /nps ...................... NRPS NamesAndRoles service: returns the roster for the
 //                                 context when called with the issued bearer token.
+//   - /lineitems ................ AGS line-items collection: create (POST) / update (PUT)
+//                                 line items and accept score submissions
+//                                 (POST /lineitems/:id/scores), stored for E2E assertions.
 //
 // Start with: node tests/mock-platform/index.mjs
 //
@@ -28,6 +31,7 @@ const DEPLOYMENT_ID = process.env.DEPLOYMENT_ID ?? 'dev-deployment-1';
 const PORT = Number(process.env.PORT ?? 9000);
 const TOKEN_ENDPOINT = process.env.TOKEN_ENDPOINT ?? `http://localhost:${PORT}/token`;
 const NRPS_URL = process.env.NRPS_URL ?? `http://localhost:${PORT}/nps`;
+const AGS_URL = process.env.AGS_URL ?? `http://localhost:${PORT}/lineitems`;
 
 // NRPS roster returned by /nps. The E2E asserts memberships are created for the Active
 // members (including the launch user) and skipped for the Inactive one.
@@ -43,7 +47,14 @@ const issuedTokens = new Map(); // access_token -> expiresAt
 
 const app = express();
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
-app.use(express.json());
+// express.json() only parses 'application/json' by default — LTI AGS uses its own
+// +json media types, so register them explicitly or the tool's payloads arrive empty.
+app.use(
+  express.json({
+    limit: '1mb',
+    type: ['application/json', 'application/vnd.ims.lti.v1.lineitem+json', 'application/vnd.ims.lti.v1.score+json'],
+  })
+);
 
 let cachedKey; // { privateJwk, publicJwk, kid }
 
@@ -69,16 +80,25 @@ app.get('/.well-known/jwks', async (_req, res) => {
 // /auth receives the tool's redirect after login initiation. We render an auto-submit form
 // that POSTs an id_token back to the tool's launch endpoint. Test can override sub/role/email
 // via query params: ?sub=alice&role=Instructor&email=alice@school.edu&context=cs101
+// The login_hint may also carry fixture overrides as "sub|role|context|contextTitle" so a
+// single browser link can launch as a specific person/course (query params win if both set).
 app.get('/auth', async (req, res) => {
   const { state, nonce, login_hint, redirect_uri } = req.query;
   if (!state || !nonce) return res.status(400).send('Missing state/nonce');
 
   // Test fixture knobs (defaults match a real Canvas-like launch).
-  const sub = String(req.query.sub ?? 'user-1234');
-  const role = String(req.query.role ?? 'Learner');
+  let sub = String(req.query.sub ?? 'user-1234');
+  let role = String(req.query.role ?? 'Learner');
+  let contextId = String(req.query.context ?? 'ctx-cs101');
+  let contextTitle = String(req.query.contextTitle ?? 'Intro to CS');
   const email = req.query.email ? String(req.query.email) : null;
-  const contextId = String(req.query.context ?? 'ctx-cs101');
-  const contextTitle = String(req.query.contextTitle ?? 'Intro to CS');
+  if (login_hint && String(login_hint).includes('|')) {
+    const [hSub, hRole, hContext, hTitle] = String(login_hint).split('|');
+    if (hSub) sub = hSub;
+    if (hRole) role = hRole;
+    if (hContext) contextId = hContext;
+    if (hTitle) contextTitle = hTitle;
+  }
 
   const k = await getOrCreateKey();
   const priv = await importJWK(k.privateJwk, 'RS256');
@@ -102,6 +122,11 @@ app.get('/auth', async (req, res) => {
     'https://purl.imsglobal.org/spec/lti-nrps/claim/namesroleservice': {
       context_memberships_url: NRPS_URL,
       service_versions: ['2.0'],
+    },
+    'https://purl.imsglobal.org/spec/lti-ags/claim/endpoint': {
+      lineitems: AGS_URL,
+      lineitem: AGS_URL,
+      scope: ['https://purl.imsglobal.org/spec/lti-ags/scope/lineitem', 'https://purl.imsglobal.org/spec/lti-ags/scope/score'],
     },
     nonce,
     name: `Mock ${role} ${sub}`,
@@ -168,6 +193,75 @@ app.get('/nps', (req, res) => {
   });
 });
 
+// AGS line-items + scores. Store what the tool submits so the E2E can assert that the LMS
+// received exactly the score the SP ledger says each student earned.
+const lineItems = new Map(); // id -> line item
+const scoresByLineItem = new Map(); // id -> [result]
+let lineItemSeq = 0;
+
+function requireToken(req, res) {
+  const auth = req.headers.authorization ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+  if (!token || !issuedTokens.get(token)) {
+    res.status(401).json({ error: 'invalid_token' });
+    return null;
+  }
+  return token;
+}
+
+// Create a line item (POST the collection) or update one (PUT its id).
+app.post('/lineitems', (req, res) => {
+  if (!requireToken(req, res)) return;
+  const body = req.body ?? {};
+  lineItemSeq += 1;
+  const id = `${AGS_URL}/li-${lineItemSeq}`;
+  const li = {
+    id,
+    label: body.label ?? 'Untitled line item',
+    scoreMaximum: body.scoreMaximum ?? 1,
+    resourceId: body.resourceId ?? null,
+    tag: body.tag ?? null,
+    startDateTime: body.startDateTime ?? new Date().toISOString(),
+  };
+  lineItems.set(id, li);
+  scoresByLineItem.set(id, []);
+  res.status(201).json(li);
+});
+
+app.put('/lineitems/:liId', (req, res) => {
+  if (!requireToken(req, res)) return;
+  const id = `${AGS_URL}/${req.params.liId}`;
+  const existing = lineItems.get(id);
+  if (!existing) return res.status(404).json({ error: 'lineitem_not_found' });
+  const body = req.body ?? {};
+  const updated = {
+    ...existing,
+    label: body.label ?? existing.label,
+    scoreMaximum: body.scoreMaximum ?? existing.scoreMaximum,
+    resourceId: body.resourceId ?? existing.resourceId,
+    tag: body.tag ?? existing.tag,
+  };
+  lineItems.set(id, updated);
+  res.json(updated);
+});
+
+// Score submission (the tool POSTs to <lineItemId>/scores).
+app.post('/lineitems/:liId/scores', (req, res) => {
+  if (!requireToken(req, res)) return;
+  const id = `${AGS_URL}/${req.params.liId}`;
+  if (!lineItems.get(id)) return res.status(404).json({ error: 'lineitem_not_found' });
+  const result = { lineItemId: id, ...(req.body ?? {}), receivedAt: new Date().toISOString() };
+  scoresByLineItem.get(id).push(result);
+  res.status(200).json({});
+});
+
+// Read back the stored results — an E2E assertion helper (not a standard LMS endpoint, so
+// it is intentionally unauthenticated: the tool's access token is internal to the server).
+app.get('/lineitems/:liId/scores', (req, res) => {
+  const id = `${AGS_URL}/${req.params.liId}`;
+  res.json({ results: scoresByLineItem.get(id) ?? [] });
+});
+
 app.get('/', (_req, res) => {
   res.json({
     mock: 'SPEngine LTI mock platform',
@@ -177,6 +271,7 @@ app.get('/', (_req, res) => {
     auth: `http://localhost:${PORT}/auth`,
     token: TOKEN_ENDPOINT,
     nrps: NRPS_URL,
+    ags: AGS_URL,
     toolLogin: TOOL_LOGIN_URL,
     toolLaunch: TOOL_LAUNCH_URL,
   });
@@ -188,4 +283,6 @@ app.listen(PORT, () => {
   console.log(`  clientId: ${CLIENT_ID}`);
   console.log(`  jwks: http://localhost:${PORT}/.well-known/jwks`);
   console.log(`  auth: http://localhost:${PORT}/auth`);
+  console.log(`  nrps: ${NRPS_URL}`);
+  console.log(`  ags: ${AGS_URL}`);
 });

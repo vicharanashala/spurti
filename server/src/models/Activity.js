@@ -27,6 +27,14 @@ const activitySchema = new mongoose.Schema(
       totalSp: { type: Number, default: 0 },
       lastIngestAt: { type: Date },
     },
+    // AGS gradebook line item this activity maps to (Phase C). Set when the teacher
+    // creates/updates the line item; score posts target this LMS record.
+    ltiLineItem: {
+      id: { type: String },
+      label: { type: String },
+      scoreMaximum: { type: Number },
+      updatedAt: { type: Date },
+    },
   },
   { timestamps: true }
 );

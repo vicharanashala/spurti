@@ -9,6 +9,7 @@ import leaderboardRoutes from './leaderboards.routes.js';
 import rewardRoutes from './rewards.routes.js';
 import connectorRoutes from './connectors.routes.js';
 import courseIntegrationRoutes from './courseIntegration.routes.js';
+import agsRoutes from './ags.routes.js';
 import { validate } from '../middleware/validate.js';
 import {
   createCourseSchema,
@@ -44,6 +45,8 @@ router.post('/:courseId/members', requireCourseRole('teacher'), validate(enrollS
 router.delete('/:courseId/members/:userId', requireCourseRole('teacher'), removeMember);
 // Teacher-triggered LTI NRPS roster sync (Phase B).
 router.post('/:courseId/members/nrps', requireCourseRole('teacher'), syncCourseRoster);
+// Teacher-triggered LTI AGS gradebook passback (Phase C).
+router.use('/:courseId/ags', agsRoutes);
 
 // Course-scoped SP ledger routes (award / balances / history).
 router.use('/:courseId/sp', spRoutes);
