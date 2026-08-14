@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { LtiPlatform } from '../models/LtiPlatform.js';
 import { User } from '../models/User.js';
 import { Membership } from '../models/Membership.js';
+import { Course } from '../models/Course.js';
 import { signClientAssertion } from './lti.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isoWeek } from '../utils/isoWeek.js';
@@ -162,6 +163,22 @@ export async function syncRoster({ course, issuer }) {
   }
 
   if (memberOps.length) await Membership.bulkWrite(memberOps, { ordered: false });
+
+  // Persist the sync summary so the teacher's LTI status view can show when/​how the roster
+  // was last synced.
+  await Course.updateOne(
+    { _id: course._id },
+    {
+      $set: {
+        'ltiContext.lastRosterSync': {
+          at: new Date(),
+          roster: roster.length,
+          created,
+          upserted: memberOps.length,
+        },
+      },
+    }
+  );
 
   return { platform: platform.clientId, roster: roster.length, created, upserted: memberOps.length };
 }

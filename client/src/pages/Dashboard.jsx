@@ -73,6 +73,11 @@ export default function Dashboard() {
                 Analytics
               </Link>
             )}
+            {isAdmin && (
+              <Link to="/admin/lti" className="text-sm rounded-lg border border-violet-300 dark:border-violet-600 text-violet-600 dark:text-violet-400 px-3 py-2 hover:bg-violet-50 dark:hover:bg-violet-500/10">
+                LTI platforms
+              </Link>
+            )}
             {canCreate && (
             <button
               onClick={() => setCreating((v) => !v)}

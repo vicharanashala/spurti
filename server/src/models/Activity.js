@@ -34,6 +34,12 @@ const activitySchema = new mongoose.Schema(
       label: { type: String },
       scoreMaximum: { type: Number },
       updatedAt: { type: Date },
+      // Last AGS score push summary (Phase C), for the teacher LTI status view.
+      lastScoreSync: {
+        at: { type: Date },
+        posted: { type: Number },
+        skipped: { type: Number },
+      },
     },
   },
   { timestamps: true }

@@ -198,6 +198,19 @@ async function run() {
     check('scoreGiven matches ledger', result?.scoreGiven === 5, `scoreGiven=${result?.scoreGiven}`);
     check('scoreMaximum matches line item', result?.scoreMaximum === 5, `scoreMaximum=${result?.scoreMaximum}`);
     check('grading progress = FullyGraded', result?.gradingProgress === 'FullyGraded', result?.gradingProgress ?? '(none)');
+
+    // LTI status endpoint exposes the line item + the persisted push summary.
+    const statusRes = await fetch(`${TOOL_BASE}/api/courses/${teacher.courseId}/lti/status`, {
+      headers: { Authorization: `Bearer ${teacher.token}` },
+    });
+    const status = await statusRes.json().catch(() => ({}));
+    const activityStatus = status.activities?.find((a) => String(a.activityId) === String(activityId));
+    check('lti status returns ok', statusRes.ok && status.mapped === true, `status=${statusRes.status}`);
+    check('lti status shows line item id', activityStatus?.lineItemId === li.lineItem?.id, activityStatus?.lineItemId ?? '(none)');
+    check('lti status shows last score push', activityStatus?.lastScoreSync?.posted === 1, activityStatus?.lastScoreSync ? `posted=${activityStatus.lastScoreSync.posted}` : '(none)');
+
+    const activityAfter = await Activity.findById(activityId);
+    check('last score sync stored on activity', Boolean(activityAfter?.ltiLineItem?.lastScoreSync?.at), activityAfter?.ltiLineItem?.lastScoreSync?.at ? '' : '(none)');
   } finally {
     await disconnectDb();
   }

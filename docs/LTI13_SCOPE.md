@@ -124,7 +124,8 @@ The `id_token` claims we rely on:
 
 ## Implementation phases
 
-### Phase A — SSO / Launch (highest value, demoable)
+### Phase A — SSO / Launch ✅ SHIPPED
+**Status:** Implemented, mock-platform E2E green, committed on `feature/lti13-phase-a` (`80b3bba`).
 **Deliverables:**
 - `LtiPlatform` model + seed/test fixtures.
 - `jose` dependency in `server/package.json`.
@@ -140,7 +141,8 @@ The `id_token` claims we rely on:
 
 **Testing:** Mock platform in `tests/` serves the auth endpoint and JWKS; E2E script launches the full flow without an external LMS. Once green, validate against Canvas dev sandbox once.
 
-### Phase B — Roster (NRPS)
+### Phase B — Roster (NRPS) ✅ SHIPPED
+**Status:** Implemented, mock-platform E2E green, committed on `feature/lti13-phase-a` (`5a44429`).
 **Deliverables:**
 - `POST /courses/:courseId/activities/:activityId/results/nrps`? Actually NRPS is a teacher-triggered sync or automatic on launch. The spec says NRPS is called by the tool. Approach: either (a) sync on first launch (if membership count changed), or (b) expose a `POST /courses/<id>/members/nrps` endpoint the LMS triggers via NRPS service claim.
 - `POST /lti/nrps` (public, `x-integration-key` or OAuth2 access token via client_assertion exchange). Given the complexity of OAuth2 access-token exchange, Phase B includes:
@@ -152,7 +154,8 @@ The `id_token` claims we rely on:
 
 **Testing:** Mock platform exposes `/token` and `/members` endpoints; E2E verifies bulk membership creation.
 
-### Phase C — Gradebook (AGS)
+### Phase C — Gradebook (AGS) ✅ SHIPPED
+**Status:** Implemented, mock-platform E2E green, committed on `feature/lti13-phase-a` (`8453216`).
 **Deliverables:**
 - Endpoints: `POST /api/ags/lineitems` (create/update per-activity line item; `label` = activity title, `resourceLinkId` = `activityId`, `scoreMaximum` = `spOnCompletion` or max SP from plugin); `POST /api/ags/scores` (post per-student SP earned based on `SpTransaction` ledger).
 - `SpTransaction` query filters by `(courseId, userId, activityId)` to compute `scoreGiven` = total SP from activity transactions; `scoreMaximum` = activity's max SP (from plugin config or hard-coded).
@@ -163,13 +166,21 @@ The `id_token` claims we rely on:
 
 **Testing:** Mock AGS endpoints (`POST /lineitems`, `POST /scores`) receive requests and return `id`; E2E verifies score values match SP ledger.
 
+### Post-Phase-C add-on — teacher LMS tab (uncommitted at time of writing)
+- `GET /api/courses/:courseId/lti/status` (teacher) exposes the LTI mapping, service URLs,
+  last-sync summaries (`Course.ltiContext.lastRosterSync`, `Activity.ltiLineItem.lastScoreSync`),
+  and per-activity line items.
+- `client/src/components/CourseLti.jsx` + a "LMS" tab on `CourseDetail.jsx`: "Sync roster"
+  and per-activity "Push grades" buttons wrapping the NRPS/AGS endpoints.
+
 ### Phase D — Deep Linking + polish
-**Deliverables:**
+**Status:** Not started. Deferred items:
 - Deep Linking (`message_type` = `LtiDeepLinkingRequest`): `POST /lti/deep` creates resource links in LMS (optional; only if platform supports it).
 - `client/src/App.jsx` handles multiple `courseId` contexts (student enrolled in multiple LTI courses from different contexts).
 - Admin page (`/admin/platforms`) for managing registered `LtiPlatform` entries.
 - Key rotation / JWKS rotation handling.
 - Per-activity line-item configuration in the Integration settings.
+- Real-LMS validation (Canvas dev sandbox / Moodle Docker) — all E2E so far runs against the local mock.
 
 ---
 

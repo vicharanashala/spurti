@@ -22,9 +22,11 @@ router.post(
 );
 
 // Tool JWKS — published so the LMS can verify our future client_assertion signatures
-// (used in Phase B/C for OAuth2 token exchange).
+// (used in Phase B/C for OAuth2 token exchange). no-store so key rotation propagates to
+// the LMS without waiting on a cache TTL.
 router.get('/.well-known/jwks', async (_req, res) => {
   const jwks = await getJwks();
+  res.set('Cache-Control', 'no-store');
   res.json(jwks);
 });
 

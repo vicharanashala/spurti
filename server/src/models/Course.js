@@ -28,6 +28,13 @@ const courseSchema = new mongoose.Schema(
       // Service endpoints handed to us in the launch id_token (Phase B/C).
       nrpsUrl: { type: String },
       agsUrl: { type: String },
+      // Last NRPS roster sync summary (Phase B), for the teacher LTI status view.
+      lastRosterSync: {
+        at: { type: Date },
+        roster: { type: Number },
+        created: { type: Number },
+        upserted: { type: Number },
+      },
     },
     settings: {
       goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)

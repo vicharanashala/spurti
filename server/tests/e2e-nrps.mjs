@@ -136,6 +136,15 @@ async function run() {
     check('course captured NRPS service URL', Boolean(course?.ltiContext?.nrpsUrl), course?.ltiContext?.nrpsUrl ?? '(none)');
     check('course captured clientId', course?.ltiContext?.clientId === FIXTURE.clientId, course?.ltiContext?.clientId ?? '(none)');
 
+    // LTI status endpoint exposes the mapping + the persisted sync summary.
+    const statusRes = await fetch(`${TOOL_BASE}/api/courses/${teacher.courseId}/lti/status`, {
+      headers: { Authorization: `Bearer ${teacher.token}` },
+    });
+    const status = await statusRes.json().catch(() => ({}));
+    check('lti status returns ok', statusRes.ok && status.mapped === true, `status=${statusRes.status}`);
+    check('lti status shows last roster sync', status.lastRosterSync?.roster === 4, status.lastRosterSync ? `roster=${status.lastRosterSync.roster}` : '(none)');
+    check('lti status lists AGS URL', Boolean(status.agsUrl), status.agsUrl ?? '(none)');
+
     // Assert memberships from the roster.
     const expected = [
       { sub: TEACHER_SUB, role: 'teacher' },

@@ -221,6 +221,17 @@ export async function syncActivityScores({ course, activity, onlyUserId }) {
     posted += 1;
   }
 
+  // Persist the push summary so the teacher's LTI status view can show when the grades
+  // were last pushed and how many students were posted/skipped.
+  await Activity.updateOne(
+    { _id: activity._id },
+    {
+      $set: {
+        'ltiLineItem.lastScoreSync': { at: new Date(), posted, skipped },
+      },
+    }
+  );
+
   return {
     lineItemId: lineItem.id,
     scoreMaximum: lineItem.scoreMaximum,

@@ -12,6 +12,7 @@ import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
 import ModuleSettings from '../components/ModuleSettings.jsx';
 import CourseIntegration from '../components/CourseIntegration.jsx';
+import CourseLti from '../components/CourseLti.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
 function fmtDate(s) {
@@ -216,6 +217,7 @@ export default function CourseDetail() {
       if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
       tabs.push({ key: 'settings', label: 'Settings' });
       tabs.push({ key: 'integration', label: 'Integration' });
+      tabs.push({ key: 'lti', label: 'LMS' });
     } else {
       tabs.push({ key: 'home', label: 'Home' });
       if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
@@ -276,6 +278,7 @@ export default function CourseDetail() {
               )}
               {tab === 'settings' && isTeacher && <ModuleSettings courseId={courseId} course={data.course} onSaved={loadCourse} />}
               {tab === 'integration' && isTeacher && <CourseIntegration courseId={courseId} />}
+              {tab === 'lti' && isTeacher && <CourseLti courseId={courseId} />}
 
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">

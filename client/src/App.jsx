@@ -4,6 +4,7 @@ import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
 import AdminAnalytics from './pages/AdminAnalytics.jsx';
+import AdminLtiPlatforms from './pages/AdminLtiPlatforms.jsx';
 import LtiRedirect from './pages/LtiRedirect.jsx';
 
 // Top-level gate: unauthenticated users see Login; authenticated users get the routed app.
@@ -33,6 +34,7 @@ function App() {
       <Route path="/" element={<Dashboard />} />
       <Route path="/courses/:courseId" element={<CourseDetail />} />
       <Route path="/admin/analytics" element={<AdminAnalytics />} />
+      <Route path="/admin/lti" element={<AdminLtiPlatforms />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
