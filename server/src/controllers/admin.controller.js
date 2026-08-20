@@ -124,6 +124,19 @@ export const getAnalytics = asyncHandler(async (req, res) => {
     spOverTime: spOverTimeAgg.map((d) => ({ date: d._id, earned: d.earned, spent: d.spent, count: d.count })),
     userWiseSP: userSpAgg,
     teacherCourses: teacherCoursesAgg,
+    atRiskStudents: {},  // students with 0 SP in the period (week-1 flag)
     awardsBySource,
+    // At-risk students: those who earned 0 SP in the period (week-1 flag)
+    atRiskStudents: (() => {
+      const result = {};
+      if (teacherCoursesAgg && userSpAgg) {
+        for (const [courseId, members] of Object.entries(teacherCoursesAgg)) {
+          result[courseId] = members
+            .filter((m) => userSpAgg[m.userId] && userSpAgg[m.userId].total === 0)
+            .map((m) => m.userId);
+        }
+      }
+      return result;
+    })(),
   });
 });
