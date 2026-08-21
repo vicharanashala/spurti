@@ -55,42 +55,42 @@ export default function TeacherExitTicketPanel({ courseId, activity, onChange })
   return (
     <div className="mt-2 space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg)] muted">
           {cfg.spPerTicket ?? 5} SP per ticket
         </span>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg)] muted">
           {cfg.allowMultiple ? `multiple submissions (max ${cfg.maxResponses ?? 5})` : 'one submission per student'}
         </span>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg)] muted">
           {(cfg.questions ?? []).length} question{(cfg.questions ?? []).length === 1 ? '' : 's'}
         </span>
-        <label className="text-sm rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+        <label className="text-sm rounded-lg border border-[var(--line)] px-3 py-1.5 cursor-pointer hover:bg-[var(--line)]">
           {busy ? 'Importing…' : 'Import Google Form CSV'}
           <input type="file" accept=".csv,text/csv" className="hidden" onChange={importCsv} disabled={busy} />
         </label>
       </div>
 
-      {err && <p className="text-sm text-rose-500">{err}</p>}
+      {err && <p className="text-sm text-error">{err}</p>}
       {summary && (
-        <p className="text-sm text-emerald-600 dark:text-emerald-400">
+        <p className="text-sm text-success">
           {summary.matched} student(s) new · {summary.transactionsPosted} SP change{summary.transactionsPosted === 1 ? '' : 's'} · {summary.totalSpForActivity} SP total
           {summary.unmatched?.length ? ` · unmatched: ${summary.unmatched.join(', ')}` : ''}
         </p>
       )}
 
       {!results ? (
-        <p className="text-sm text-slate-400">Loading…</p>
+        <p className="text-sm muted">Loading…</p>
       ) : results.length === 0 ? (
-        <p className="text-sm text-slate-500">No responses yet. Students can fill it in-app, or import a Google Form CSV.</p>
+        <p className="text-sm muted">No responses yet. Students can fill it in-app, or import a Google Form CSV.</p>
       ) : (
         <>
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3">
-            <p className="text-xs text-slate-500 mb-2">{Object.keys(perStudent).length} student(s) responded · {results.length} response(s) total</p>
+          <div className="rounded-lg border border-[var(--line)] p-3">
+            <p className="text-xs muted mb-2">{Object.keys(perStudent).length} student(s) responded · {results.length} response(s) total</p>
             <div className="grid sm:grid-cols-2 gap-1 text-sm">
               {Object.entries(perStudent).map(([uid, s]) => (
                 <div key={uid} className="flex justify-between gap-2">
                   <span className="truncate">{s.name}</span>
-                  <span className="text-xs text-slate-500 tabular-nums shrink-0">
+                  <span className="text-xs muted tabular-nums shrink-0">
                     {s.count} ticket{s.count === 1 ? '' : 's'} · {s.sp} SP
                   </span>
                 </div>
@@ -98,9 +98,9 @@ export default function TeacherExitTicketPanel({ courseId, activity, onChange })
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="rounded-lg border border-[var(--line)] overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500">
+              <thead className="bg-[var(--bg)] muted">
                 <tr>
                   <th className="text-left px-3 py-1.5 font-medium">Student</th>
                   <th className="text-left px-3 py-1.5 font-medium">Answers</th>
@@ -110,16 +110,16 @@ export default function TeacherExitTicketPanel({ courseId, activity, onChange })
               </thead>
               <tbody>
                 {results.map((r) => (
-                  <tr key={r._id} className="border-t border-slate-100 dark:border-slate-800">
+                    <tr key={r._id} className="border-t border-[var(--line)]">
                     <td className="px-3 py-1.5 whitespace-nowrap">{r.u?.name}</td>
-                    <td className="px-3 py-1.5 text-slate-500">
+                    <td className="px-3 py-1.5 muted">
                       {Object.entries(r.answers ?? {})
                         .filter(([k, v]) => k && v != null && v !== '')
                         .map(([k, v]) => `${k}: ${v}`)
                         .join(' · ') || '—'}
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums font-medium text-emerald-600 dark:text-emerald-400">{r.awardedSp}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums text-slate-400">{fmtDate(r.submittedAt)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums font-medium text-success">{r.awardedSp}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums muted">{fmtDate(r.submittedAt)}</td>
                   </tr>
                 ))}
               </tbody>

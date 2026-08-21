@@ -22,7 +22,8 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={dark ? 'Light mode' : 'Dark mode'}
-      className="grid place-items-center h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+      className="icon"
+      style={{ display: 'grid', placeItems: 'center' }}
     >
       {dark ? <Sun width="18" height="18" /> : <Moon width="18" height="18" />}
     </button>

@@ -25,10 +25,10 @@ export default function LtiRedirect() {
 
   if (err) {
     return (
-      <div className="min-h-screen grid place-items-center bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+      <div className="min-h-screen grid place-items-center bg-[var(--bg)] text-slate-800">
         <div className="text-center space-y-2">
-          <p className="text-sm text-rose-500">LTI launch failed: {err}</p>
-          <button onClick={() => nav('/')} className="text-sm text-violet-600 hover:underline">
+          <p className="text-sm text-error">LTI launch failed: {err}</p>
+          <button onClick={() => nav('/')} className="text-sm text-[var(--primary)] hover:underline">
             Continue to login
           </button>
         </div>
@@ -36,7 +36,7 @@ export default function LtiRedirect() {
     );
   }
   return (
-    <div className="min-h-screen grid place-items-center bg-slate-50 dark:bg-slate-950 text-slate-400">
+    <div className="min-h-screen grid place-items-center bg-[var(--bg)] muted">
       <p className="text-sm">Finishing your LMS launch…</p>
     </div>
   );

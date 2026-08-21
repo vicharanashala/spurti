@@ -5,8 +5,6 @@ import AppHeader from '../components/AppHeader.jsx';
 
 const EMPTY = { name: '', issuer: '', clientId: '', authEndpoint: '', tokenEndpoint: '', jwksUrl: '', deploymentIds: '' };
 
-// Admin management for registered LTI platforms (the LMSes SPEngine can be launched from)
-// and the tool's own signing key (rotation).
 export default function AdminLtiPlatforms() {
   const [platforms, setPlatforms] = useState(null);
   const [form, setForm] = useState(EMPTY);
@@ -67,82 +65,81 @@ export default function AdminLtiPlatforms() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
+    <div className="bg-[var(--bg)]">
       <AppHeader />
-      <section className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-        <div className="flex items-center justify-between">
+      <div className="page">
+        <div className="topbar">
           <div>
-            <h1 className="text-2xl font-semibold">LTI platforms</h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">
-              The LMSes SPEngine can be launched from, plus the tool signing key.
-            </p>
+            <h1>LTI Platforms</h1>
+            <p className="eyebrow">LMS connections and tool signing key management</p>
           </div>
-          <Link to="/admin/analytics" className="text-sm text-violet-600 dark:text-violet-400 hover:underline">← Analytics</Link>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <Link to="/" className="secondary btn-xs">← Dashboard</Link>
+            <Link to="/admin/analytics" className="btn-ghost btn-sm">Analytics →</Link>
+          </div>
         </div>
 
-        {err && <p className="text-sm text-rose-500">{err}</p>}
-        {msg && <p className="text-sm text-emerald-600 dark:text-emerald-400">{msg}</p>}
+        {err && <p className="error">{err}</p>}
+        {msg && <p style={{ color: 'var(--green)', fontWeight: 700, fontSize: 14 }}>{msg}</p>}
 
-        {/* Tool key */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Tool signing key */}
+        <div className="panel">
+          <div className="topbar" style={{ marginBottom: 0 }}>
             <div>
-              <h2 className="font-medium">Tool signing key</h2>
-              <p className="text-xs text-slate-400 mt-1 max-w-xl">
-                Published at <code className="text-xs">/api/lti/.well-known/jwks</code> for LMSes to verify the tool's
-                client_assertions. Rotating generates a fresh key; the old one stays published for a 7-day grace window.
+              <h3>Tool signing key</h3>
+              <p className="info" style={{ marginTop: 8, padding: 0, border: 'none', background: 'transparent' }}>
+                Published at <code style={{ background: 'var(--bg)', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>/api/lti/.well-known/jwks</code> for LMSes to verify the tool's
+                client_assertions. Rotating generates a fresh key; the old one stays for a 7-day grace window.
               </p>
             </div>
-            <button onClick={rotate} className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">
-              Rotate key
-            </button>
+            <button onClick={rotate} className="primary">Rotate key</button>
           </div>
           {jwks && (
-            <p className="text-xs text-slate-400">
+            <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>
               {jwks.length} key(s): {jwks.map((k) => `…${String(k.kid).slice(-8)}`).join(', ')}
             </p>
           )}
         </div>
 
         {/* Register a platform */}
-        <form onSubmit={create} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-          <h2 className="font-medium">Register an LMS</h2>
-          <p className="text-xs text-slate-400">
-            Paste the LMS's LTI Developer Key settings (issuer, client id, and the auth / token / JWKS URLs from its tool config).
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <input required value={form.name} onChange={set('name')} placeholder="Name (e.g. Canvas dev)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" />
-            <input required value={form.issuer} onChange={set('issuer')} placeholder="Issuer (https://…)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" />
-            <input required value={form.clientId} onChange={set('clientId')} placeholder="Client ID" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" />
-            <input required value={form.authEndpoint} onChange={set('authEndpoint')} placeholder="Auth endpoint (https://…/api/lti/authorize_redirect)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" />
-            <input required value={form.tokenEndpoint} onChange={set('tokenEndpoint')} placeholder="Token endpoint (https://…/login/oauth2/token)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" />
-            <input required value={form.jwksUrl} onChange={set('jwksUrl')} placeholder="JWKS URL (https://…/.well-known/jwks)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" />
-            <input value={form.deploymentIds} onChange={set('deploymentIds')} placeholder="Deployment IDs (comma/space separated)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500 sm:col-span-2" />
+        <form onSubmit={create} className="panel admin-box">
+          <div>
+            <h3>Register an LMS</h3>
+            <p className="info" style={{ marginTop: 8, padding: 0, border: 'none', background: 'transparent' }}>
+              Paste the LMS's LTI Developer Key settings (issuer, client id, and the auth / token / JWKS URLs).
+            </p>
           </div>
-          <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2">Register</button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+            <input required value={form.name} onChange={set('name')} placeholder="Name (e.g. Canvas dev)" />
+            <input required value={form.issuer} onChange={set('issuer')} placeholder="Issuer (https://…)" />
+            <input required value={form.clientId} onChange={set('clientId')} placeholder="Client ID" />
+            <input required value={form.authEndpoint} onChange={set('authEndpoint')} placeholder="Auth endpoint (https://…/api/lti/authorize_redirect)" />
+            <input required value={form.tokenEndpoint} onChange={set('tokenEndpoint')} placeholder="Token endpoint (https://…/login/oauth2/token)" />
+            <input required value={form.jwksUrl} onChange={set('jwksUrl')} placeholder="JWKS URL (https://…/.well-known/jwks)" />
+            <input value={form.deploymentIds} onChange={set('deploymentIds')} placeholder="Deployment IDs (comma/space separated)" style={{ gridColumn: '1 / -1' }} />
+          </div>
+          <button className="primary" style={{ justifySelf: 'start' }}>Register</button>
         </form>
 
-        {/* List */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
-          <h2 className="font-medium">Registered ({platforms?.length ?? '…'})</h2>
-          {platforms?.length === 0 && <p className="text-sm text-slate-400">None yet — register the mock LMS or a real one above.</p>}
+        {/* Registered list */}
+        <div className="panel">
+          <h3 style={{ marginBottom: 12 }}>Registered ({platforms?.length ?? '…'})</h3>
+          {platforms?.length === 0 && <p className="muted">None yet — register the mock LMS or a real one above.</p>}
           {platforms?.map((p) => (
-            <div key={p._id} className="py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{p.name}</p>
-                  <p className="text-xs text-slate-400 break-all">{p.issuer} · {p.clientId}</p>
-                  <p className="text-xs text-slate-400 break-all">auth: {p.authEndpoint}</p>
-                  <p className="text-xs text-slate-400 break-all">token: {p.tokenEndpoint} · jwks: {p.jwksUrl}</p>
+            <div key={p._id} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }} className="last:border-0">
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontWeight: 700, fontSize: 14, margin: 0 }}>{p.name}</p>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', margin: '4px 0 0', wordBreak: 'break-all' }}>{p.issuer} · {p.clientId}</p>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', margin: '2px 0 0', wordBreak: 'break-all' }}>auth: {p.authEndpoint}</p>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', margin: '2px 0 0', wordBreak: 'break-all' }}>token: {p.tokenEndpoint} · jwks: {p.jwksUrl}</p>
                 </div>
-                <div className="flex flex-col gap-1 shrink-0">
-                  <button onClick={() => remove(p._id)} className="text-xs text-rose-500 hover:underline">deactivate</button>
-                </div>
+                <button onClick={() => remove(p._id)} className="btn-ghost btn-xs" style={{ color: 'var(--red)', alignSelf: 'flex-start' }}>deactivate</button>
               </div>
             </div>
           ))}
         </div>
-      </section>
+      </div>
     </div>
   );
 }

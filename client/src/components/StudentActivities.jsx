@@ -62,7 +62,7 @@ export default function StudentActivities({ courseId }) {
                       commit +{a.commitments.bonusSp} SP
                     </button>
                   )}
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">{a.status}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${a.status === 'open' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-[var(--line)] muted'}`}>{a.status}</span>
                 </div>
               </div>
               {open && a.type === 'exitTicket' && <StudentExitTicketPanel courseId={courseId} activity={a} />}

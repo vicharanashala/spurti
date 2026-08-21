@@ -10,8 +10,8 @@ function Chip({ on, text }) {
     <span
       className={`text-xs px-2 py-0.5 rounded-full ${
         on
-          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+          ? 'bg-[var(--green)]/20 text-success'
+          : 'bg-[var(--bg)] muted'
       }`}
     >
       {text}
@@ -22,7 +22,7 @@ function Chip({ on, text }) {
 function Stat({ label, value }) {
   return (
     <div>
-      <p className="text-xs text-slate-400">{label}</p>
+      <p className="text-xs muted">{label}</p>
       <p className="text-sm font-medium break-all">{value}</p>
     </div>
   );
@@ -67,13 +67,13 @@ export default function CourseLti({ courseId }) {
     }
   };
 
-  if (!status) return <p className="mt-6 text-sm text-slate-400">Loading LTI status…</p>;
+  if (!status) return <p className="mt-6 text-sm muted">Loading LTI status…</p>;
 
   if (!status.mapped) {
     return (
-      <div className="mt-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <div className="mt-6 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5">
         <h2 className="font-medium">LMS (LTI 1.3)</h2>
-        <p className="text-sm text-slate-400 mt-2 max-w-xl">
+        <p className="text-sm muted mt-2 max-w-xl">
           This course isn't connected to an LMS yet. Launch it from your LMS (e.g. Canvas)
           at least once — the first launch maps the course to an LMS context. After that,
           come back here to sync the roster and push grades.
@@ -85,11 +85,11 @@ export default function CourseLti({ courseId }) {
   return (
     <div className="mt-6 space-y-6">
       {/* Connection + roster */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-medium">LMS connection</h2>
-            <p className="text-xs text-slate-400 mt-1">LTI 1.3 — linked to an external LMS.</p>
+            <p className="text-xs muted mt-1">LTI 1.3 — linked to an external LMS.</p>
           </div>
           <Chip on text="linked" />
         </div>
@@ -105,30 +105,30 @@ export default function CourseLti({ courseId }) {
           <button
             onClick={() => run('roster')}
             disabled={Boolean(busy)}
-            className="rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-sm px-4 py-2"
+            className="rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-dark)] disabled:opacity-60 text-white text-sm px-4 py-2"
           >
             {busy === 'roster' ? 'Syncing…' : 'Sync roster'}
           </button>
           {status.lastRosterSync && (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs muted">
               Last synced {fmt(status.lastRosterSync.at)} — {status.lastRosterSync.roster} members
               ({status.lastRosterSync.created} created, {status.lastRosterSync.upserted} upserted)
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-4 text-xs text-slate-400">
+        <div className="flex flex-wrap gap-4 text-xs muted">
           <span>{status.members} members</span>
           <span>{status.ltiStudents} known to the LMS</span>
         </div>
       </div>
 
       {/* Gradebook passback */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-medium">Gradebook passback</h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs muted mt-1">
               Push each student's earned SP for an activity into the LMS gradebook. The line
               item is created automatically on the first push.
             </p>
@@ -137,15 +137,15 @@ export default function CourseLti({ courseId }) {
         </div>
 
         {status.activities.length === 0 && (
-          <p className="text-sm text-slate-400">No activities in this course yet.</p>
+          <p className="text-sm muted">No activities in this course yet.</p>
         )}
 
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        <ul className="divide-y divide-[var(--line)]">
           {status.activities.map((a) => (
             <li key={a.activityId} className="py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium">{a.title}</p>
-                <p className="text-xs text-slate-400">
+            <p className="text-xs muted">
                   {a.type} · {a.status}
                   {a.lineItemId ? (
                     <>
@@ -162,7 +162,7 @@ export default function CourseLti({ courseId }) {
               <button
                 onClick={() => run('scores', a.activityId)}
                 disabled={Boolean(busy)}
-                className="rounded-lg border border-slate-300 dark:border-slate-700 text-sm px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
+                className="rounded-lg border border-[var(--line)] text-sm px-3 py-1.5 hover:bg-[var(--bg)] disabled:opacity-60"
               >
                 {busy === `scores:${a.activityId}` ? 'Pushing…' : 'Push grades'}
               </button>
@@ -171,8 +171,8 @@ export default function CourseLti({ courseId }) {
         </ul>
       </div>
 
-      {err && <p className="text-sm text-rose-500">{err}</p>}
-      {msg && <p className="text-sm text-emerald-600 dark:text-emerald-400">{msg}</p>}
+      {err && <p className="text-sm text-error">{err}</p>}
+      {msg && <p className="text-sm text-success">{msg}</p>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export const awardSchema = z.object({
       userId: z.string().length(24).optional(),
       email: z.string().email().optional(),
       amount: z.coerce.number().int().positive().max(100000),
-      reason: z.string().trim().max(500).optional(),
+      reason: z.string().trim().min(1, 'Reason is required').max(500),
       idempotencyKey: z.string().min(6).max(200).optional(),
     })
     .refine((b) => b.userId || b.email, { message: 'Provide userId or email' }),

@@ -69,45 +69,45 @@ export default function VibeConnector({ courseId, onSynced }) {
   const hasToken = conn?.config?.hasToken;
 
   return (
-    <div className="mt-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+    <div className="mt-6 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-medium">Vibe Courses <span className="text-xs text-slate-400">connector</span></h2>
-        <label className="flex items-center gap-2 text-sm text-slate-500">
+        <h2 className="font-medium">Vibe Courses <span className="text-xs muted">connector</span></h2>
+        <label className="flex items-center gap-2 text-sm muted">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> enabled
         </label>
       </div>
 
       <div className="mt-3 grid sm:grid-cols-2 gap-2 text-sm">
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-slate-400">API base</span>
-          <input value={apiBase} onChange={(e) => setApiBase(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5" />
+          <span className="text-xs muted">API base</span>
+          <input value={apiBase} onChange={(e) => setApiBase(e.target.value)} className="rounded-lg border border-[var(--line)] bg-transparent px-2 py-1.5" />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-slate-400">Auth token {hasToken && <em className="text-emerald-500">(set)</em>} — public API is gated</span>
-          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder={hasToken ? '•••••• (unchanged)' : 'optional bearer token'} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5" />
+          <span className="text-xs muted">Auth token {hasToken && <em className="text-success">(set)</em>} — public API is gated</span>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder={hasToken ? '•••••• (unchanged)' : 'optional bearer token'} className="rounded-lg border border-[var(--line)] bg-transparent px-2 py-1.5" />
         </label>
       </div>
 
       <div className="mt-3">
-        <p className="text-xs text-slate-400 mb-1">Courses (courseId / versionId / label)</p>
+        <p className="text-xs muted mb-1">Courses (courseId / versionId / label)</p>
         {courses.map((c, i) => (
           <div key={i} className="flex gap-2 mb-1">
-            <input value={c.courseId} onChange={(e) => setCourse(i, 'courseId', e.target.value)} placeholder="courseId" className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5 text-sm" />
-            <input value={c.versionId} onChange={(e) => setCourse(i, 'versionId', e.target.value)} placeholder="versionId" className="w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5 text-sm" />
-            <input value={c.label} onChange={(e) => setCourse(i, 'label', e.target.value)} placeholder="label" className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5 text-sm" />
+            <input value={c.courseId} onChange={(e) => setCourse(i, 'courseId', e.target.value)} placeholder="courseId" className="flex-1 rounded-lg border border-[var(--line)] bg-transparent px-2 py-1.5 text-sm" />
+            <input value={c.versionId} onChange={(e) => setCourse(i, 'versionId', e.target.value)} placeholder="versionId" className="w-28 rounded-lg border border-[var(--line)] bg-transparent px-2 py-1.5 text-sm" />
+            <input value={c.label} onChange={(e) => setCourse(i, 'label', e.target.value)} placeholder="label" className="flex-1 rounded-lg border border-[var(--line)] bg-transparent px-2 py-1.5 text-sm" />
             <button onClick={() => rmCourse(i)} className="text-xs text-rose-500 px-1">✕</button>
           </div>
         ))}
-        <button onClick={addCourse} className="text-xs text-violet-600 dark:text-violet-400 hover:underline">+ course</button>
+        <button onClick={addCourse} className="text-xs text-primary hover:underline">+ course</button>
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <button onClick={save} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800">Save</button>
-        <button onClick={sync} disabled={busy} className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white px-3 py-1.5 text-sm disabled:opacity-60">
+        <button onClick={save} className="secondary btn-sm">Save</button>
+        <button onClick={sync} disabled={busy} className="primary btn-sm">
           {busy ? 'Syncing…' : 'Sync now'}
         </button>
-        <button onClick={() => setAdvanced((v) => !v)} className="text-xs text-slate-400 hover:underline">{advanced ? 'hide' : 'paste JSON (offline)'}</button>
-        {msg && <span className="text-xs text-slate-400">{msg}</span>}
+        <button onClick={() => setAdvanced((v) => !v)} className="text-xs muted hover:underline">{advanced ? 'hide' : 'paste JSON (offline)'}</button>
+        {msg && <span className="text-xs muted">{msg}</span>}
       </div>
 
       {advanced && (
@@ -116,11 +116,11 @@ export default function VibeConnector({ courseId, onSynced }) {
           value={jsonText}
           onChange={(e) => setJsonText(e.target.value)}
           placeholder='Paste { "courses": [{ courseId, versionId, label, learners: [{ email, completionPercentage }] }] } to sync offline'
-          className="mt-2 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1.5 text-xs font-mono"
+          className="mt-2 w-full rounded-lg border border-[var(--line)] bg-transparent px-2 py-1.5 text-xs font-mono"
         />
       )}
 
-      {conn?.lastSyncAt && <p className="mt-2 text-xs text-slate-400">last sync: {new Date(conn.lastSyncAt).toLocaleString()}</p>}
+      {conn?.lastSyncAt && <p className="mt-2 text-xs muted">last sync: {new Date(conn.lastSyncAt).toLocaleString()}</p>}
     </div>
   );
 }

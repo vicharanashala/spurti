@@ -15,7 +15,7 @@ function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen grid place-items-center bg-slate-50 dark:bg-slate-950 text-slate-400">Loading…</div>
+      <div className="min-h-screen grid place-items-center bg-stone-50 dark:bg-stone-950 text-stone-400">Loading…</div>
     );
   }
 
