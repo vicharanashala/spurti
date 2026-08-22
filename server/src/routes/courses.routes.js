@@ -11,6 +11,7 @@ import connectorRoutes from './connectors.routes.js';
 import courseIntegrationRoutes from './courseIntegration.routes.js';
 import agsRoutes from './ags.routes.js';
 import ltiCourseRoutes from './ltiCourse.routes.js';
+import achievementRoutes from './achievements.routes.js';
 import { validate } from '../middleware/validate.js';
 import {
   createCourseSchema,
@@ -63,6 +64,8 @@ router.use('/:courseId/leaderboards', leaderboardRoutes);
 router.use('/:courseId', rewardRoutes);
 // External data connectors (Spandan, …).
 router.use('/:courseId/connectors', connectorRoutes);
+// Achievement milestones + shareable cards.
+router.use('/:courseId/achievements', achievementRoutes);
 // Push-Integration API key management (teacher).
 router.use('/:courseId/integration', courseIntegrationRoutes);
 

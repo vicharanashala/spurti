@@ -11,6 +11,7 @@ function StudentStore({ courseId }) {
   const [rewards, setRewards] = useState(null);
   const [mine, setMine] = useState([]);
   const [balance, setBalance] = useState(0);
+  const [ach, setAch] = useState(null);
   const [err, setErr] = useState(null);
 
   const load = useCallback(() => {
@@ -18,11 +19,13 @@ function StudentStore({ courseId }) {
       api(`/courses/${courseId}/rewards`),
       api(`/courses/${courseId}/redemptions/me`),
       api(`/courses/${courseId}/sp/me`),
+      api(`/courses/${courseId}/achievements/me`),
     ])
-      .then(([r, m, sp]) => {
+      .then(([r, m, sp, a]) => {
         setRewards(r.items);
         setMine(m.items);
         setBalance(sp.balance);
+        setAch(a);
       })
       .catch(() => setRewards([]));
   }, [courseId]);
@@ -45,6 +48,33 @@ function StudentStore({ courseId }) {
         <span className="text-sm muted">Balance: <strong className="text-[var(--amber)]">{balance} SP</strong></span>
       </div>
       {err && <p className="text-sm text-error mt-2">{err}</p>}
+
+      {ach && ach.counts.earned > 0 && (
+        <div className="mt-4 border-t border-[var(--line)] pt-3">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-semibold">Achievements</h3>
+            <span className="text-xs muted">{ach.counts.earned}/{ach.counts.total}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {ach.items.filter((a) => a.earned).map((a) => (
+              <div key={a.achId} className="ach-tile rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 flex items-center gap-2 text-sm">
+                <span className="text-lg ach-medal">{a.icon}</span>
+                <div>
+                  <div className="font-semibold text-xs">{a.title}</div>
+                  <div className="text-xs muted">{a.detail}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {ach && ach.counts.earned === 0 && (
+        <div className="mt-4 border-t border-[var(--line)] pt-3">
+          <h3 className="text-sm font-semibold mb-1">Achievements</h3>
+          <p className="text-xs muted">Complete activities, earn SP, and set goals to unlock achievements.</p>
+        </div>
+      )}
 
       {!rewards && <p className="text-sm muted mt-3">Loading…</p>}
       <div className="mt-3 grid sm:grid-cols-2 gap-3">

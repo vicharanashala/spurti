@@ -291,3 +291,17 @@ button { cursor: pointer; }
 .bg-page { background: var(--bg); }
 .border-line { border-color: var(--line); }
 .focus-ring:focus { outline: none; box-shadow: 0 0 0 2px var(--primary); }
+
+/* --- Achievement cards --- */
+.ach { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 18px; }
+.ach h3 { margin-bottom: 12px; font-size: 15px; }
+.ach-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.ach-tile { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; transition: box-shadow 0.12s, transform 0.1s; }
+.ach-tile:hover { box-shadow: 0 4px 16px rgba(23, 32, 51, 0.08); transform: translateY(-1px); }
+.dark .ach-tile:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
+.ach-medal { font-size: 20px; }
+.ach-items { margin-top: 10px; }
+.ach-items li { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.ach-items li:last-child { border-bottom: none; }
+.ach-share { cursor: pointer; padding: 6px 10px; background: var(--primary); color: #fff; border: 0; border-radius: 6px; font-size: 12px; font-weight: 850; }
+.ach-share:hover { background: var(--primary-dark); }
