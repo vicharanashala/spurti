@@ -6,12 +6,13 @@ import activityRoutes from './activities.routes.js';
 import goalRoutes from './goals.routes.js';
 import commitmentRoutes from './commitments.routes.js';
 import leaderboardRoutes from './leaderboards.routes.js';
-import rewardRoutes from './rewards.routes.js';
+
 import connectorRoutes from './connectors.routes.js';
 import courseIntegrationRoutes from './courseIntegration.routes.js';
 import agsRoutes from './ags.routes.js';
 import ltiCourseRoutes from './ltiCourse.routes.js';
 import achievementRoutes from './achievements.routes.js';
+import milestoneRoutes from './milestones.routes.js';
 import { validate } from '../middleware/validate.js';
 import {
   createCourseSchema,
@@ -60,12 +61,12 @@ router.use('/:courseId/activities', activityRoutes);
 router.use('/:courseId/goals', goalRoutes);
 router.use('/:courseId/commitments', commitmentRoutes);
 router.use('/:courseId/leaderboards', leaderboardRoutes);
-// Redemption store (rewards + redemptions).
-router.use('/:courseId', rewardRoutes);
-// External data connectors (Spandan, …).
-router.use('/:courseId/connectors', connectorRoutes);
 // Achievement milestones + shareable cards.
 router.use('/:courseId/achievements', achievementRoutes);
+// Teacher-defined milestone rules.
+router.use('/:courseId/milestones', milestoneRoutes);
+// External data connectors (Spandan, …).
+router.use('/:courseId/connectors', connectorRoutes);
 // Push-Integration API key management (teacher).
 router.use('/:courseId/integration', courseIntegrationRoutes);
 

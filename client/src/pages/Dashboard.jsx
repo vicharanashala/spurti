@@ -34,7 +34,7 @@ export default function Dashboard() {
   const [courses, setCourses] = useState(null);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
-  const [modules, setModules] = useState(['attendance', 'leaderboards', 'goals', 'rewards']);
+  const [modules, setModules] = useState(['attendance', 'leaderboards', 'goals', 'achievements']);
   const [err, setErr] = useState(null);
   const canCreate = user.role === 'teacher' || user.role === 'admin';
   const isAdmin = user.role === 'admin';

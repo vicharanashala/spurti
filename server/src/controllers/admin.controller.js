@@ -2,7 +2,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { User } from '../models/User.js';
 import { Course } from '../models/Course.js';
 import { SpTransaction } from '../models/SpTransaction.js';
-import { Redemption } from '../models/Redemption.js';
+
 import { analyticsSchema } from '../validators/admin.schema.js';
 import { validate } from '../middleware/validate.js';
 
@@ -37,7 +37,7 @@ export const getAnalytics = asyncHandler(async (req, res) => {
   const { days = 30 } = req.validatedQuery.days ?? 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const [userAgg, courseCount, txAgg, redemptionAgg, userSpAgg, teacherCoursesAgg, spOverTimeAgg] = await Promise.all([
+  const [userAgg, courseCount, txAgg, userSpAgg, teacherCoursesAgg, spOverTimeAgg] = await Promise.all([
     User.aggregate([{ $match: { isActive: true } }, { $group: { _id: '$role', count: { $sum: 1 } } }]),
     Course.countDocuments({ status: 'active' }),
     SpTransaction.aggregate([
@@ -50,10 +50,6 @@ export const getAnalytics = asyncHandler(async (req, res) => {
           totalSpent: { $sum: { $cond: [{ $lt: ['$amount', 0] }, { $abs: ['$amount'] }, 0] } },
         },
       },
-    ]),
-    Redemption.aggregate([
-      { $match: { createdAt: { $gte: since } } },
-      { $group: { _id: '$status', count: { $sum: 1 }, totalSp: { $sum: '$costSp' } } },
     ]),
     SpTransaction.aggregate([
       { $match: { createdAt: { $gte: since } } },
@@ -117,10 +113,6 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       earned: tx.totalEarned ?? 0,
       spent: tx.totalSpent ?? 0,
     },
-    redemptions: redemptionAgg.reduce((acc, r) => {
-      acc[r._id] = { count: r.count, totalSp: r.totalSp };
-      return acc;
-    }, {}),
     spOverTime: spOverTimeAgg.map((d) => ({ date: d._id, earned: d.earned, spent: d.spent, count: d.count })),
     userWiseSP: userSpAgg,
     teacherCourses: teacherCoursesAgg,

@@ -64,12 +64,6 @@ export function onSpAwarded(cb) {
   return () => s?.off('sp:awarded', cb);
 }
 
-export function onRedemption(cb) {
-  const s = getSocket();
-  if (s) s.on('reward:redeemed', cb);
-  return () => s?.off('reward:redeemed', cb);
-}
-
 export function onLeaderboardReset(cb) {
   const s = getSocket();
   if (s) s.on('leaderboard:reset', cb);

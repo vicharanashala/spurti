@@ -10,7 +10,7 @@ export const MODULE_CATALOG = [
   { key: 'spandan', name: 'Spandan Polls', category: 'connector', emoji: '📊', status: 'available', needsConnector: true, description: 'Sync poll sessions from the Spandan API; SP by correctness.' },
   { key: 'vibe', name: 'Vibe Courses', category: 'connector', emoji: '🎬', status: 'available', needsConnector: true, description: 'Sync video-course completion from Vibe; SP by completion %.' },
   { key: 'leaderboards', name: 'Leaderboards & Leagues', category: 'feature', emoji: '🏆', status: 'available', needsConnector: false, description: 'Weekly reset boards, a 5-tier league ladder, monthly seasons.' },
-  { key: 'rewards', name: 'Rewards Store', category: 'feature', emoji: '🎁', status: 'available', needsConnector: false, description: 'Let students spend SP on rewards you configure.' },
+  { key: 'achievements', name: 'Achievements', category: 'feature', emoji: '🏆', status: 'available', needsConnector: false, description: 'Milestone-based achievement cards students earn automatically.' },
   { key: 'goals', name: 'Goals & Commitments', category: 'feature', emoji: '🎯', status: 'available', needsConnector: false, description: 'Student-set goals + teacher-enabled activity commitments.' },
   // Planned modules — visible in the bucket as "coming soon" (not selectable).
   { key: 'projectPhases', name: 'Project Phases', category: 'activity', emoji: '🧩', status: 'coming-soon', needsConnector: false, description: 'A workflow activity that runs submit → review → finalize phases (coming soon).' },
@@ -20,4 +20,4 @@ export const MODULE_CATALOG = [
 export const MODULE_KEYS = MODULE_CATALOG.map((m) => m.key);
 
 // Sensible starter set; the teacher tweaks it at creation and in course settings.
-export const DEFAULT_ENABLED = ['attendance', 'exitTicket', 'generic', 'leaderboards', 'goals', 'rewards'];
+export const DEFAULT_ENABLED = ['attendance', 'exitTicket', 'generic', 'leaderboards', 'goals', 'achievements'];

@@ -34,7 +34,6 @@ export default function AdminAnalytics() {
   const spFlowData = data?.spOverTime ?? [];
   const userRoleData = Object.entries(data?.usersByRole ?? {}).map(([name, value]) => ({ name, value }));
   const awardsData = Object.entries(data?.awardsBySource ?? {}).map(([source, s]) => ({ name: source || 'manual', value: Math.abs(s.total) }));
-  const redemptionsData = Object.entries(data?.redemptions ?? {}).map(([status, r]) => ({ name: status, value: r.count }));
   const topEarners = [...(data?.userWiseSP ?? [])].sort((a, b) => b.total - a.total).slice(0, 10);
 
   return (
@@ -151,28 +150,6 @@ export default function AdminAnalytics() {
                 </div>
               )}
             </div>
-
-            {/* Redemptions bar chart */}
-            {redemptionsData.length > 0 && (
-              <div className="panel">
-                <p className="eyebrow">Redemptions by Status</p>
-                <div style={{ height: 220 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={redemptionsData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--muted)' }} tickLine={false} axisLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted)' }} tickLine={false} axisLine={false} />
-                      <Tooltip content={<ChartTooltip />} />
-                      <Bar dataKey="value" name="Redemptions" radius={[6, 6, 0, 0]}>
-                        {redemptionsData.map((_, i) => (
-                          <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
 
             {/* Earners + Teachers tables */}
             <div className="analytics-grid">

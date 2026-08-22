@@ -2,66 +2,83 @@ import { Achievement } from '../models/Achievement.js';
 import { Membership } from '../models/Membership.js';
 import { Goal } from '../models/Goal.js';
 import { GenericCompletion } from '../models/GenericCompletion.js';
+import { Milestone } from '../models/Milestone.js';
+import { SpTransaction } from '../models/SpTransaction.js';
 import { spLevel } from '../utils/spLevel.js';
+import { weekWindow } from '../utils/timeWindows.js';
 
-// Milestone definitions: achId -> { icon, title, detail, test(member, stats) }
-// test returns truthy if the milestone is met.
-const LEVEL_MILESTONES = [5, 10, 15, 20, 25];
+// ---------------------------------------------------------------------------
+// Built-in milestone categories. Achievements are earned automatically the
+// moment a student crosses a threshold — never bought or sold (Spurti's way).
+// ---------------------------------------------------------------------------
 
-const MILESTONES = [
+const CATEGORIES = [
   {
-    achId: 'first_steps', icon: '🎯', title: 'First Steps',
-    detail: 'Completed your first activity',
-    test: (_m, s) => s.activitiesCompleted >= 1,
+    key: 'level',
+    label: 'Levels',
+    icon: '🏅',
+    current: (s) => s.level,
+    steps: [
+      { value: 5, icon: '🏅', title: 'Level 5', detail: 'Reached Level 5 (500+ SP)' },
+      { value: 10, icon: '🏅', title: 'Level 10', detail: 'Reached Level 10 (1,000+ SP)' },
+      { value: 15, icon: '🏅', title: 'Level 15', detail: 'Reached Level 15 (1,500+ SP)' },
+      { value: 20, icon: '🏅', title: 'Level 20', detail: 'Reached Level 20 (2,000+ SP)' },
+      { value: 25, icon: '🏅', title: 'Level 25', detail: 'Reached Level 25 (2,500+ SP)' },
+    ],
   },
   {
-    achId: 'goals_1', icon: '⭐', title: 'Goal Setter',
-    detail: 'Achieved your first goal',
-    test: (_m, s) => s.goalsAchieved >= 1,
+    key: 'sp',
+    label: 'Spurti Points',
+    icon: '💰',
+    current: (s) => s.highestSp,
+    steps: [
+      { value: 100, icon: '🥉', title: 'SP Starter', detail: 'Earned 100 lifetime SP' },
+      { value: 500, icon: '💎', title: 'SP Hunter', detail: 'Earned 500 lifetime SP' },
+      { value: 1000, icon: '🏆', title: 'SP Master', detail: 'Earned 1,000 lifetime SP' },
+      { value: 1500, icon: '🎖️', title: 'Legend', detail: 'Crossed 1,500 SP' },
+    ],
   },
   {
-    achId: 'goals_3', icon: '🔄', title: 'Consistent Learner',
-    detail: 'Achieved 3 goals',
-    test: (_m, s) => s.goalsAchieved >= 3,
+    key: 'activities',
+    label: 'Activities',
+    icon: '📋',
+    current: (s) => s.activitiesCompleted,
+    steps: [
+      { value: 1, icon: '🌱', title: 'First Steps', detail: 'Completed your first activity' },
+      { value: 5, icon: '📚', title: 'Activity Explorer', detail: 'Completed 5 activities' },
+      { value: 10, icon: '🏆', title: 'Activity Master', detail: 'Completed 10 activities' },
+      { value: 25, icon: '🚀', title: 'Activity Legend', detail: 'Completed 25 activities' },
+    ],
   },
   {
-    achId: 'sp_100', icon: '💰', title: 'SP Starter',
-    detail: 'Earned 100 SP total',
-    test: (_m, s) => s.highestSp >= 100,
-  },
-  {
-    achId: 'sp_500', icon: '💎', title: 'SP Hunter',
-    detail: 'Earned 500 SP total',
-    test: (_m, s) => s.highestSp >= 500,
-  },
-  {
-    achId: 'legend', icon: '🎖️', title: 'Legend',
-    detail: 'Crossed 1,500 SP',
-    test: (_m, s) => s.highestSp >= 1500,
-  },
-  {
-    achId: 'activities_5', icon: '📚', title: 'Activity Explorer',
-    detail: 'Completed 5 activities',
-    test: (_m, s) => s.activitiesCompleted >= 5,
-  },
-  {
-    achId: 'activities_10', icon: '🏆', title: 'Activity Master',
-    detail: 'Completed 10 activities',
-    test: (_m, s) => s.activitiesCompleted >= 10,
+    key: 'goals',
+    label: 'Goals',
+    icon: '⭐',
+    current: (s) => s.goalsAchieved,
+    steps: [
+      { value: 1, icon: '⭐', title: 'Goal Setter', detail: 'Achieved your first goal' },
+      { value: 3, icon: '🔄', title: 'Consistent Learner', detail: 'Achieved 3 goals' },
+      { value: 5, icon: '🔥', title: 'Goal Crusher', detail: 'Achieved 5 goals' },
+      { value: 10, icon: '🌟', title: 'Goal Champion', detail: 'Achieved 10 goals' },
+    ],
   },
 ];
 
-function levelMilestones() {
-  return LEVEL_MILESTONES.map((lvl) => ({
-    achId: `level:${lvl}`,
-    icon: '🏅',
-    title: `Level ${lvl}`,
-    detail: `Reached Level ${lvl} (${lvl * 100}+ SP)`,
-    test: (_m, s) => s.level >= lvl,
-  }));
-}
+// Leaderboard-driven champion crowns: rank #1 earns them automatically.
+// `source` filters which subsystem's SP counts (null = every source).
+const CHAMPION_CATEGORIES = [
+  { key: 'champion:sp', label: 'SP Champions', icon: '👑', source: null },
+  { key: 'champion:attendance', label: 'Attendance Champions', icon: '🗓️', source: 'attendance' },
+  { key: 'champion:poll', label: 'Poll Champions', icon: '📊', source: 'spandan' },
+];
 
-const ALL_MILESTONES = [...MILESTONES, ...levelMilestones()];
+// Map a milestone triggerType to the matching stat getter.
+const TRIGGER_METRICS = {
+  sp: (s) => s.highestSp,
+  activities: (s) => s.activitiesCompleted,
+  goals: (s) => s.goalsAchieved,
+  level: (s) => s.level,
+};
 
 // Gather the stats needed to evaluate all milestones.
 async function gatherStats(courseId, userId) {
@@ -77,102 +94,226 @@ async function gatherStats(courseId, userId) {
   const highestSp = membership?.highestSpEver ?? 0;
   const level = spLevel(highestSp);
 
-  return { membership, highestSp, level, goalsAchieved, activitiesCompleted };
+  return { highestSp, level, goalsAchieved, activitiesCompleted };
 }
 
-// Evaluate all milestones, persist any newly earned ones, return the full
-// achievement state for this student in this course.
-export async function buildAchievementState(courseId, userId) {
-  const stats = await gatherStats(courseId, userId);
+// Rank the student against peers on positive SP earnings — weekly and all-time.
+// Positive-only matches leaderboard semantics: spends/reversals never hurt standing.
+export async function computeChampionData(courseId, userId, source, timezone) {
+  const win = weekWindow(new Date(), timezone);
+  const match = { courseId, amount: { $gt: 0 } };
+  if (source) match.source = source;
 
-  // Evaluate which milestones are met
-  const earned = [];
-  const locked = [];
+  const [weeklyRows, allTimeRows] = await Promise.all([
+    SpTransaction.aggregate([
+      { $match: { ...match, createdAt: { $gte: win.start, $lt: win.end } } },
+      { $group: { _id: '$userId', total: { $sum: '$amount' } } },
+      { $sort: { total: -1, _id: 1 } },
+    ]),
+    SpTransaction.aggregate([
+      { $match: match },
+      { $group: { _id: '$userId', total: { $sum: '$amount' } } },
+      { $sort: { total: -1, _id: 1 } },
+    ]),
+  ]);
 
-  for (const ms of ALL_MILESTONES) {
-    if (ms.test(stats.membership, stats)) {
-      earned.push(ms);
-    } else {
-      locked.push(ms);
-    }
-  }
-
-  // Persist any newly earned milestones (idempotent upsert)
-  if (earned.length) {
-    const ops = earned.map((ms) => ({
-      updateOne: {
-        filter: { courseId, userId, achId: ms.achId },
-        update: {
-          $setOnInsert: {
-            courseId,
-            userId,
-            achId: ms.achId,
-            icon: ms.icon,
-            title: ms.title,
-            detail: ms.detail,
-            period: 'All-time',
-            periodKey: 'all',
-            earnedAt: new Date(),
-          },
-        },
-        upsert: true,
-      },
-    }));
-    await Achievement.bulkWrite(ops, { ordered: false }).catch(() => {});
-  }
-
-  // Fetch all persisted achievements for this student
-  const rows = await Achievement.find({ courseId, userId })
-    .sort({ earnedAt: -1 })
-    .lean();
-
-  const persistedMap = new Map(rows.map((r) => [r.achId, r]));
-
-  // Build the final list: persisted achievements + locked milestones
-  const items = [];
-
-  for (const ms of earned) {
-    const persisted = persistedMap.get(ms.achId);
-    items.push({
-      achId: ms.achId,
-      icon: ms.icon,
-      title: ms.title,
-      detail: ms.detail,
-      period: 'All-time',
-      earned: true,
-      earnedAt: persisted?.earnedAt ?? null,
+  const uid = String(userId);
+  const summarize = (rows) => {
+    let rank = null;
+    let total = 0;
+    rows.some((r, i) => {
+      if (r._id.toString() === uid) {
+        rank = i + 1;
+        total = r.total;
+        return true;
+      }
+      return false;
     });
+    return { rank, total, count: rows.length };
+  };
+
+  return { weekly: summarize(weeklyRows), allTime: summarize(allTimeRows) };
+}
+
+function upsertOp(courseId, userId, def, period, periodKey) {
+  return {
+    updateOne: {
+      filter: { courseId, userId, achId: def.achId },
+      update: {
+        $setOnInsert: {
+          courseId,
+          userId,
+          achId: def.achId,
+          icon: def.icon,
+          title: def.title,
+          detail: def.detail,
+          period,
+          periodKey,
+          earnedAt: new Date(),
+        },
+      },
+      upsert: true,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Trim a category's items to only the highest earned + next locked milestone.
+// Keeps the UI focused on current status and the next goal, not every step.
+// ---------------------------------------------------------------------------
+function trimToTopLevel(items) {
+  const earned = items.filter((i) => i.earned);
+  const locked = items.filter((i) => !i.earned);
+
+  if (earned.length === 0) {
+    // Nothing earned yet — show only the first (lowest) milestone as the goal.
+    return items.length ? [items[0]] : [];
   }
 
-  for (const ms of locked) {
-    const persisted = persistedMap.get(ms.achId);
-    if (persisted) {
-      items.push({
-        achId: ms.achId,
-        icon: ms.icon,
-        title: ms.title,
-        detail: ms.detail,
-        period: 'All-time',
-        earned: true,
-        earnedAt: persisted.earnedAt,
-      });
-    } else {
-      items.push({
-        achId: ms.achId,
-        icon: ms.icon,
-        title: ms.title,
-        detail: ms.detail,
-        period: 'All-time',
-        earned: false,
+  // Highest earned = last in the earned list (items are ordered by threshold ascending).
+  const highest = earned[earned.length - 1];
+
+  // Next locked = first locked item after the highest earned.
+  const highestIdx = items.indexOf(highest);
+  const nextLocked = items.slice(highestIdx + 1).find((i) => !i.earned);
+
+  return nextLocked ? [highest, nextLocked] : [highest];
+}
+
+// Evaluate every achievement family for a student: built-in milestones,
+// teacher-defined course milestones, and champion crowns. Persists any newly
+// earned cards and returns the full categorized state.
+// `enabledAchievements` is the course's array of enabled category keys;
+// empty/absent means all categories are shown.
+export async function buildAchievementState(courseId, userId, courseTimezone = 'Asia/Kolkata', enabledAchievements = []) {
+  const win = weekWindow(new Date(), courseTimezone);
+  const allEnabled = !enabledAchievements || enabledAchievements.length === 0;
+  const isEnabled = (key) => allEnabled || enabledAchievements.includes(key);
+
+  const [stats, teacherMilestones, ...championData] = await Promise.all([
+    gatherStats(courseId, userId),
+    Milestone.find({ courseId, active: true }).lean(),
+    ...CHAMPION_CATEGORIES.map((c) => computeChampionData(courseId, userId, c.source, courseTimezone)),
+  ]);
+
+  const persistedRows = await Achievement.find({ courseId, userId }).select('achId earnedAt').lean();
+  const persistedMap = new Map(persistedRows.map((r) => [r.achId, r]));
+
+  const categories = [];
+  const newOps = [];
+  let earnedCount = 0;
+  let totalCount = 0;
+
+  // Register an item in the running counts; queue persistence for fresh earns.
+  function registerItem(item, period, periodKey) {
+    totalCount += 1;
+    if (!item.earned) return;
+    earnedCount += 1;
+    if (!persistedMap.has(item.achId)) {
+      newOps.push(upsertOp(courseId, userId, item, period, periodKey));
+      item.earnedAt = item.earnedAt ?? new Date();
+    }
+  }
+
+  // Built-in milestone categories
+  for (const cat of CATEGORIES) {
+    const current = cat.current(stats);
+    const items = cat.steps.map((step) => {
+      const achId = `${cat.key}:${step.value}`;
+      const row = persistedMap.get(achId);
+      return {
+        achId,
+        icon: step.icon,
+        title: step.title,
+        detail: step.detail,
+        earned: current >= step.value || !!row,
+        earnedAt: row?.earnedAt ?? null,
+        progress: { current: Math.min(current, step.value), target: step.value },
+      };
+    });
+    if (isEnabled(cat.key)) {
+      categories.push({ key: cat.key, label: cat.label, icon: cat.icon, items: trimToTopLevel(items) });
+    }
+    items.forEach((item) => registerItem(item, 'All-time', 'all'));
+  }
+
+  // Champion categories (leaderboard crowns)
+  CHAMPION_CATEGORIES.forEach((champ, idx) => {
+    const data = championData[idx];
+    const weeklyAchId = `${champ.key}:weekly`;
+    const allTimeAchId = `${champ.key}:alltime`;
+    const weeklyRow = persistedMap.get(weeklyAchId);
+    const allTimeRow = persistedMap.get(allTimeAchId);
+
+    const fmtSp = (n) => n.toLocaleString('en-US');
+
+    const weeklyItem = {
+      achId: weeklyAchId,
+      icon: '👑',
+      title: 'Weekly Champion',
+      detail: `Week of ${win.key} · ${fmtSp(data.weekly.total)} SP`,
+      earned: data.weekly.rank === 1 || !!weeklyRow,
+      earnedAt: weeklyRow?.earnedAt ?? null,
+    };
+    if (!weeklyItem.earned && data.weekly.rank != null) {
+      weeklyItem.progress = { current: data.weekly.rank, target: 1 };
+    }
+
+    const allTimeItem = {
+      achId: allTimeAchId,
+      icon: '🏆',
+      title: 'All-Time Champion',
+      detail: `Lifetime · ${fmtSp(data.allTime.total)} SP`,
+      earned: data.allTime.rank === 1 || !!allTimeRow,
+      earnedAt: allTimeRow?.earnedAt ?? null,
+    };
+    if (!allTimeItem.earned && data.allTime.rank != null) {
+      allTimeItem.progress = { current: data.allTime.rank, target: 1 };
+    }
+
+    if (isEnabled(champ.key)) {
+      categories.push({
+        key: champ.key,
+        label: champ.label,
+        icon: champ.icon,
+        items: trimToTopLevel([weeklyItem, allTimeItem]),
       });
     }
+
+    registerItem(weeklyItem, 'Week', win.key);
+    registerItem(allTimeItem, 'All-time', 'all');
+  });
+
+  // Teacher-defined course milestones — show only highest earned + next locked
+  if (teacherMilestones.length) {
+    const items = teacherMilestones.map((ms) => {
+      const achId = `t:${ms._id}`;
+      const metric = TRIGGER_METRICS[ms.triggerType];
+      const current = metric ? metric(stats) : 0;
+      const row = persistedMap.get(achId);
+      return {
+        achId,
+        icon: ms.icon,
+        title: ms.title,
+        detail: ms.description || `${ms.triggerType} >= ${ms.triggerValue}`,
+        earned: (metric ? current >= ms.triggerValue : false) || !!row,
+        earnedAt: row?.earnedAt ?? null,
+        progress: { current: Math.min(current, ms.triggerValue), target: ms.triggerValue },
+      };
+    });
+    categories.push({ key: 'milestones', label: 'Course Milestones', icon: '🎯', items: trimToTopLevel(items) });
+    items.forEach((item) => registerItem(item, 'All-time', 'all'));
+  }
+
+  if (newOps.length) {
+    await Achievement.bulkWrite(newOps, { ordered: false }).catch(() => {});
   }
 
   return {
-    items,
+    categories,
     counts: {
-      earned: rows.length,
-      total: ALL_MILESTONES.length,
+      earned: earnedCount,
+      total: totalCount,
     },
   };
 }

@@ -10,7 +10,7 @@ const courseSchema = new mongoose.Schema(
     timezone: { type: String, default: 'Asia/Kolkata' }, // drives weekly resets (Phase 6)
     status: { type: String, enum: ['active', 'archived'], default: 'active', index: true },
     // Which optional modules the teacher enabled for this course (from the module catalog).
-    enabledModules: { type: [String], default: ['attendance', 'exitTicket', 'generic', 'leaderboards', 'goals', 'rewards'] },
+    enabledModules: { type: [String], default: ['attendance', 'exitTicket', 'generic', 'leaderboards', 'goals', 'achievements'] },
     // Push-Integration API key (SHA-256 hash only; the plaintext is returned once on
     // generate/rotate). Lets external orgs feed data into plugin ingest.
     integration: {
@@ -40,6 +40,10 @@ const courseSchema = new mongoose.Schema(
       goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)
       seasonRewardSp: { type: [Number], default: [50, 30, 20] }, // top-3 season-end bonuses
     },
+    // Which achievement categories the teacher has enabled for students.  When the
+    // array is empty or absent every built-in category is shown (safe default).
+    // Keys: level, sp, activities, goals, champion:sp, champion:attendance, champion:poll.
+    enabledAchievements: { type: [String], default: [] },
     // Tracks which week/season the scheduler has already finalized (drives resets).
     leagueState: {
       lastWeekKey: { type: String },

@@ -7,7 +7,7 @@ import TeacherActivities from '../components/TeacherActivities.jsx';
 import StudentActivities from '../components/StudentActivities.jsx';
 import StudentGoals from '../components/StudentGoals.jsx';
 import Leaderboards from '../components/Leaderboards.jsx';
-import Rewards from '../components/Rewards.jsx';
+import Achievements from '../components/Achievements.jsx';
 import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
 import ModuleSettings from '../components/ModuleSettings.jsx';
@@ -237,7 +237,7 @@ export default function CourseDetail() {
       if (has('attendance') || has('exitTicket') || has('generic')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('spandan') || has('vibe')) tabs.push({ key: 'connectors', label: 'Connectors' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
-      if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
+      if (has('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       tabs.push({ key: 'settings', label: 'Settings' });
       tabs.push({ key: 'integration', label: 'Integration' });
       tabs.push({ key: 'lti', label: 'LMS' });
@@ -245,7 +245,7 @@ export default function CourseDetail() {
       tabs.push({ key: 'home', label: 'Home' });
       if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
-      if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
+      if (has('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
     }
   }
   useEffect(() => {
@@ -312,7 +312,7 @@ export default function CourseDetail() {
               {tab === 'activities' && !isTeacher && <StudentActivities courseId={courseId} />}
 
               {tab === 'leaderboards' && <Leaderboards courseId={courseId} role={data.myRole} />}
-              {tab === 'rewards' && <Rewards courseId={courseId} role={data.myRole} />}
+              {tab === 'achievements' && <Achievements courseId={courseId} role={data.myRole} />}
             </div>
           </>
         )}
