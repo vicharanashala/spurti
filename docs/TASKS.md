@@ -11,12 +11,80 @@ Status values: `OPEN` · `CLAIMED — <name>` · `DONE (PR #N)`
 
 ---
 
-## 0. Bug fixes from the 2026-08-25 code review
+## 0a. Exit-ticket correctness fixes
 
-Status: OPEN (chunk list lands once the review report is finalised)
+Status: OPEN — highest priority (SP is being lost / farmable)
 
-Placeholder — the whole-repo review is running; each confirmed finding becomes
-its own checkbox here with file:line references.
+- [ ] `plugins/exitTicket/index.js:94` — CSV ingest iterates `result.upserted`,
+      which doesn't exist on mongoose-8 BulkWriteResult (`upsertedIds`/`upsertedCount`
+      only). Every CSV import throws AFTER rows are written → SP never awarded,
+      and retries see 0 new rows so the SP is permanently lost. Fix + add a test
+      that runs a real import end to end.
+- [ ] `controllers/exitTicket.controller.js:35` — maxResponses cap is
+      count-then-create with a fresh UUID submissionKey; concurrent submits
+      blow past the cap and farm SP (allowMultiple=true path). Enforce
+      atomically (e.g. deterministic submissionKey per slot, or conditional
+      insert on count).
+- [ ] `plugins/exitTicket/index.js:99` — CSV path awards per content-hash row
+      with no per-student response check: same student paid repeatedly even
+      with allowMultiple=false; cap only holds within one import. Check
+      existing responses per student before awarding.
+- [ ] `controllers/exitTicket.controller.js:25` — answers validated as
+      `z.record(z.any())`: rating accepts any value, text unbounded, rendered
+      raw in TeacherExitTicketPanel. Add bounds (rating int 1–5, text length
+      cap) — the deleted peer.schema.js had these; replicate.
+
+## 0b. Analytics `days` param ignored
+
+Status: OPEN — one-line fix
+
+- [ ] `controllers/admin.controller.js:37` —
+      `const { days = 30 } = req.validatedQuery.days ?? 30;` destructures a
+      property out of a Number → days is ALWAYS 30; the 7/90-day views show
+      30-day data. Fix: `const { days = 30 } = req.validatedQuery;`
+
+## 0c. Realtime layer fixes
+
+Status: OPEN
+
+- [ ] `client/src/pages/CourseDetail.jsx:34` — sp:changed handler filters by
+      courseId only; any classmate's award overwrites the viewer's displayed
+      balance/level. Filter on payload.userId === me (the unused hook in
+      realtime/useSocket.js has exactly this check).
+- [ ] `client/src/main.jsx:23` — connectSocket() runs once at module load
+      (null without token): in-SPA login gets no realtime all session;
+      logout never calls disconnectSocket() so the old user's socket
+      survives. Connect on login, disconnect on logout (AuthContext).
+- [ ] `services/ledger.js:158` — awardMany's fan-out computes level from
+      balanceAfter (highestSpEver never selected at :123), violating the
+      level-never-drops invariant → students watch themselves demoted live
+      after redemptions. Emit level from highestSpEver like postTransaction.
+- [ ] `client/src/realtime/useSocket.js:2` — imports './socket.js' which
+      doesn't exist (module is at ../lib/socket.js); first importer breaks
+      the build. Fix the path (and USE the hook for the 0c fix) or delete.
+
+## 0d. peerReview removal left orphans
+
+Status: OPEN
+
+- [ ] `plugins/registry.js:25` — no migration for existing Activity docs of
+      type 'peerReview' (seed.js:56 only $pulls the module key, only on
+      re-seed). Orphaned activities list fine but 400 on ingest/results/
+      config/integration. Write a proper migration: mark orphaned activities
+      closed/archived (or convert), and $pull the module key on startup, not
+      seed.
+
+## 0e. Post-merge cleanup (from review, below the severity cap)
+
+Status: OPEN — pairs naturally with chunk 1
+
+- [ ] `CourseDetail.jsx:213/221` — Activities-tab gate re-hard-codes plugin
+      keys (the exact thing commit 1ca303e had to patch). Drive it from
+      MODULE_CATALOG's `category` field (already served at GET /modules).
+- [ ] `TeacherActivities.jsx:259` — config-builder fallthrough posts
+      attendance's `{durationMinutes}` for any type not in the hard-coded
+      chain, though the dropdown is registry-driven. Make the default safe
+      (empty config or per-plugin default from the registry).
 
 ---
 
