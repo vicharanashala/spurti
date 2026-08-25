@@ -11,6 +11,10 @@ Status values: `OPEN` · `CLAIMED — <name>` · `DONE (PR #N)`
 
 ---
 
+> Chunks 0a–0e come from the 2026-08-25 whole-repo review. Full failure
+> scenarios + verification status per bug: [CODE_REVIEW_2026-08-25.md](CODE_REVIEW_2026-08-25.md)
+> — read the scenario before fixing so your regression test covers it.
+
 ## 0a. Exit-ticket correctness fixes
 
 Status: OPEN — highest priority (SP is being lost / farmable)
