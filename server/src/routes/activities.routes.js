@@ -19,6 +19,9 @@ import {
 } from '../controllers/commitments.controller.js';
 import exitTicketRoutes from './exitTicket.routes.js';
 import genericRoutes from './generic.routes.js';
+import { myChecklist, submitChecklist } from '../controllers/checklist.controller.js';
+import { submitChecklistSchema } from '../validators/checklist.schema.js';
+import endorsementRoutes from './endorsement.routes.js';
 
 // Mounted at /courses/:courseId/activities (mergeParams). requireAuth already ran on the
 // parent courses router.
@@ -44,5 +47,12 @@ router.post('/:activityId/commitments/close', requireCourseRole('teacher'), load
 router.use('/:activityId/exit-ticket', exitTicketRoutes);
 // Generic activity checklist (student submit / mine).
 router.use('/:activityId/generic', genericRoutes);
+
+// Checklist: students tick off their own items (teachers read progress via /results).
+router.get('/:activityId/checklist/mine', requireCourseRole('student'), loadActivity, myChecklist);
+router.post('/:activityId/checklist', requireCourseRole('student'), loadActivity, validate(submitChecklistSchema), submitChecklist);
+
+// Peer-endorsement chain (request / respond / seed roots / graph).
+router.use('/:activityId/endorsement', endorsementRoutes);
 
 export default router;

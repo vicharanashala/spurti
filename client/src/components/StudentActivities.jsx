@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import StudentExitTicketPanel from './StudentExitTicketPanel.jsx';
 import StudentGenericPanel from './StudentGenericPanel.jsx';
+import StudentChecklistPanel from './StudentChecklistPanel.jsx';
+import StudentEndorsementPanel from './StudentEndorsementPanel.jsx';
 
 const COMMIT_STYLE = {
   pledged: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -40,7 +42,7 @@ export default function StudentActivities({ courseId }) {
           const id = a.id ?? a._id;
           const status = commits[String(id)];
           const canPledge = a.commitments?.enabled && a.status !== 'closed' && !status;
-          const expandable = a.type === 'exitTicket' || a.type === 'generic';
+          const expandable = ['exitTicket', 'generic', 'checklist', 'peerEndorsement'].includes(a.type);
           const open = openId === id;
           return (
             <li key={id} className="py-2.5">
@@ -67,6 +69,8 @@ export default function StudentActivities({ courseId }) {
               </div>
               {open && a.type === 'exitTicket' && <StudentExitTicketPanel courseId={courseId} activity={a} />}
               {open && a.type === 'generic' && <StudentGenericPanel courseId={courseId} activity={a} />}
+              {open && a.type === 'checklist' && <StudentChecklistPanel courseId={courseId} activity={a} />}
+              {open && a.type === 'peerEndorsement' && <StudentEndorsementPanel courseId={courseId} activity={a} />}
             </li>
           );
         })}

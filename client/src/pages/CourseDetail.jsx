@@ -210,7 +210,7 @@ export default function CourseDetail() {
   if (data) {
     if (isTeacher) {
       tabs.push({ key: 'members', label: 'Members' });
-      if (has('attendance') || has('exitTicket') || has('generic')) tabs.push({ key: 'activities', label: 'Activities' });
+      if (has('attendance') || has('exitTicket') || has('generic') || has('checklist') || has('peerEndorsement')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('spandan') || has('vibe')) tabs.push({ key: 'connectors', label: 'Connectors' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
@@ -218,7 +218,7 @@ export default function CourseDetail() {
       tabs.push({ key: 'integration', label: 'Integration' });
     } else {
       tabs.push({ key: 'home', label: 'Home' });
-      if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
+      if (has('attendance') || has('exitTicket') || has('generic') || has('checklist') || has('peerEndorsement') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
     }
