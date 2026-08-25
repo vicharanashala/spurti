@@ -3,6 +3,7 @@ import { Membership } from '../models/Membership.js';
 import { LeagueMembership, TIERS, MAX_TIER } from '../models/LeagueMembership.js';
 import { weekWindow, previousWeekWindow, seasonWindow } from '../utils/timeWindows.js';
 import { postTransaction } from './ledger.js';
+import { emitLeaderboardReset, emitSeasonEnded } from '../realtime/io.js';
 
 const GROUP_SIZE = 30;
 const PROMOTE = 5;
@@ -206,6 +207,14 @@ export async function runWeeklyReset(course, window) {
     }
   }
   if (ops.length) await LeagueMembership.bulkWrite(ops, { ordered: false });
+
+  emitLeaderboardReset({
+    courseId: course._id,
+    promoted,
+    relegated,
+    weekKey: win.key,
+  });
+
   return { promoted, relegated, weekKey: win.key };
 }
 
@@ -213,7 +222,7 @@ export async function runWeeklyReset(course, window) {
 export async function runSeasonEnd(course, window) {
   const win = window ?? seasonWindow(new Date(), course.timezone);
   const rewards = course.settings?.seasonRewardSp ?? [];
-  if (!rewards.length) return { rewarded: 0, seasonKey: win.key };
+  if (!rewards.length) return { rewarded: 0, seasonKey: win.key, _skipped: true };
 
   const scores = await earnedInWindow(course._id, win.start, win.end);
   const top = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, rewards.length);
@@ -227,5 +236,7 @@ export async function runSeasonEnd(course, window) {
         : null
     )
   );
-  return { rewarded: top.filter(([, s]) => s > 0).length, seasonKey: win.key };
+  const rewarded = top.filter(([, s]) => s > 0).length;
+  emitSeasonEnded({ courseId: course._id, seasonKey: win.key, rewarded });
+  return { rewarded, seasonKey: win.key };
 }

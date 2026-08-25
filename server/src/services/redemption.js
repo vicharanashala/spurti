@@ -2,6 +2,7 @@ import { Reward } from '../models/Reward.js';
 import { Redemption } from '../models/Redemption.js';
 import { ApiError } from '../utils/ApiError.js';
 import { postTransaction } from './ledger.js';
+import { emitRedemption } from '../realtime/io.js';
 
 /**
  * Redeem a reward. Ordering guarantees no stock is consumed without a paid SP debit, and no
@@ -38,6 +39,14 @@ export async function redeem({ course, reward, userId }) {
     courseId: course._id, userId, rewardId: reward._id, rewardTitle: reward.title, costSp: reward.costSp,
     status: reward.autoFulfill ? 'fulfilled' : 'pending', txnId: result.transaction._id ?? result.transaction.id,
   });
+
+  emitRedemption({
+    courseId: course._id,
+    userId,
+    rewardTitle: reward.title,
+    costSp: reward.costSp,
+  });
+
   return { redemption, balance: result.balance };
 }
 

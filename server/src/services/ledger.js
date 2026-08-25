@@ -1,6 +1,8 @@
 import { SpTransaction } from '../models/SpTransaction.js';
 import { Membership } from '../models/Membership.js';
 import { ApiError } from '../utils/ApiError.js';
+import { spLevel } from '../utils/spLevel.js';
+import { emitSpChanged, emitSpAwarded } from '../realtime/io.js';
 
 /**
  * Post one SP transaction and keep the cached balance correct — the single choke point
@@ -77,6 +79,18 @@ export async function postTransaction({
       { $set: { highestSpEver: { $max: [{ $ifNull: ['$highestSpEver', 0] }, membership.cachedSpBalance] } } },
     ]);
 
+    // Realtime fan-out: balance/level change goes to the student + their course room;
+    // positive awards also broadcast as a feed event for teachers.
+    emitSpChanged({
+      courseId, userId,
+      balance: membership.cachedSpBalance,
+      level: spLevel(Math.max(membership.highestSpEver ?? 0, membership.cachedSpBalance)),
+      reason,
+    });
+    if (amount > 0) {
+      emitSpAwarded({ courseId, userId, amount, reason, source, type });
+    }
+
     return { transaction: tx.toJSON(), applied: true, balance: membership.cachedSpBalance };
   } catch (err) {
     if (err.code === 11000 && idempotencyKey) {
@@ -133,6 +147,26 @@ export async function awardMany({ courseId, activityId, type, source, reason = '
   if (balOps.length) await Membership.bulkWrite(balOps, { ordered: false });
   if (txDocs.length) await SpTransaction.insertMany(txDocs, { ordered: false });
   if (peakOps.length) await Membership.bulkWrite(peakOps, { ordered: false });
+
+  // Realtime fan-out: per-student balance/level update + a single course-level "sp:awarded"
+  // burst so the teacher dashboard / live feed refreshes after a bulk import.
+  const peakByUser = new Map(peakOps.map((p, i) => [txDocs[i]?.userId?.toString(), txDocs[i]?.balanceAfter ?? 0]));
+  for (const tx of txDocs) {
+    emitSpChanged({
+      courseId, userId: tx.userId,
+      balance: tx.balanceAfter,
+      level: spLevel(Math.max(peakByUser.get(tx.userId.toString()) ?? 0, tx.balanceAfter)),
+      reason,
+    });
+  }
+  if (txDocs.length) {
+    emitSpAwarded({
+      courseId,
+      amount: txDocs.reduce((s, t) => s + t.amount, 0),
+      reason, source, type,
+      userId: null,
+    });
+  }
 
   return { count: txDocs.length, totalSp: txDocs.reduce((s, t) => s + t.amount, 0) };
 }

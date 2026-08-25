@@ -49,6 +49,11 @@ async function run() {
   } else {
     console.log('  [exists]  course  Demo Course');
   }
+  // Newer modules aren't in old defaults — enable them on the demo course (idempotent).
+  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: 'exitTicket' } });
+  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: 'generic' } });
+  // Older modules removed from the catalog — drop them from existing courses.
+  await Course.updateMany({}, { $pull: { enabledModules: 'peerReview' } });
 
   const week = isoWeek(new Date());
   const memberOps = [
@@ -79,9 +84,8 @@ async function run() {
 
   // Demo reward catalog (idempotent by course+title).
   const rewardDefs = [
-    { title: 'Shout-out in class', emoji: '📣', costSp: 50, autoFulfill: true },
-    { title: 'Deadline extension (1 day)', emoji: '📅', costSp: 100, autoFulfill: false },
     { title: 'Custom profile badge', emoji: '🏅', costSp: 150, stock: 10, autoFulfill: true },
+    { title: 'Deadline extension (1 day)', emoji: '📅', costSp: 100, autoFulfill: false },
   ];
   await Reward.bulkWrite(
     rewardDefs.map((r) => ({

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import { getSocket } from '../lib/socket.js';
 import AppHeader, { ROLE_STYLE } from '../components/AppHeader.jsx';
 import TeacherActivities from '../components/TeacherActivities.jsx';
 import StudentActivities from '../components/StudentActivities.jsx';
@@ -10,16 +11,39 @@ import Rewards from '../components/Rewards.jsx';
 import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
 import ModuleSettings from '../components/ModuleSettings.jsx';
+import CourseIntegration from '../components/CourseIntegration.jsx';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 function fmtDate(s) {
   return new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 function StudentSp({ courseId }) {
+  const { user } = useAuth();
   const [sp, setSp] = useState(null);
   useEffect(() => {
     api(`/courses/${courseId}/sp/me`).then(setSp).catch(() => setSp({ error: true }));
   }, [courseId]);
+
+  // Real-time SP updates
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket || !user?.id) return;
+
+    const handler = (payload) => {
+      if (payload.courseId === courseId) {
+        setSp((prev) => ({
+          ...prev,
+          balance: payload.balance,
+          level: payload.level,
+          transactions: [{ type: 'realtime', reason: 'Balance updated', amount: payload.balance - (prev?.balance ?? 0), createdAt: new Date().toISOString(), ...payload }],
+        }));
+      }
+    };
+    socket.on('sp:changed', handler);
+    return () => socket.off('sp:changed', handler);
+  }, [courseId, user?.id]);
+
   if (!sp) return <p className="text-sm text-slate-400">Loading SP…</p>;
   if (sp.error) return <p className="text-sm text-rose-500">Failed to load SP</p>;
 
@@ -131,7 +155,7 @@ function TeacherMembers({ courseId, members, ownerId, refresh }) {
         <form onSubmit={enroll} className="space-y-2">
           <textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500" rows={2} placeholder="Emails, separated by comma/space/newline (must be registered users)" value={emails} onChange={(e) => setEmails(e.target.value)} />
           <div className="flex gap-2">
-            <select value={role} onChange={(e) => setRole(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm">
+            <select value={role} onChange={(e) => setRole(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm">
               <option value="student">Student</option><option value="teacher">Teacher</option>
             </select>
             <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2">Enroll</button>
@@ -186,14 +210,15 @@ export default function CourseDetail() {
   if (data) {
     if (isTeacher) {
       tabs.push({ key: 'members', label: 'Members' });
-      if (has('attendance') || has('peerReview')) tabs.push({ key: 'activities', label: 'Activities' });
+      if (has('attendance') || has('exitTicket') || has('generic')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('spandan') || has('vibe')) tabs.push({ key: 'connectors', label: 'Connectors' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
       tabs.push({ key: 'settings', label: 'Settings' });
+      tabs.push({ key: 'integration', label: 'Integration' });
     } else {
       tabs.push({ key: 'home', label: 'Home' });
-      if (has('attendance') || has('peerReview') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
+      if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
     }
@@ -250,6 +275,7 @@ export default function CourseDetail() {
                 </>
               )}
               {tab === 'settings' && isTeacher && <ModuleSettings courseId={courseId} course={data.course} onSaved={loadCourse} />}
+              {tab === 'integration' && isTeacher && <CourseIntegration courseId={courseId} />}
 
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">

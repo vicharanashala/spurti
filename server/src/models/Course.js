@@ -10,7 +10,14 @@ const courseSchema = new mongoose.Schema(
     timezone: { type: String, default: 'Asia/Kolkata' }, // drives weekly resets (Phase 6)
     status: { type: String, enum: ['active', 'archived'], default: 'active', index: true },
     // Which optional modules the teacher enabled for this course (from the module catalog).
-    enabledModules: { type: [String], default: ['attendance', 'leaderboards', 'goals', 'rewards'] },
+    enabledModules: { type: [String], default: ['attendance', 'exitTicket', 'generic', 'leaderboards', 'goals', 'rewards'] },
+    // Push-Integration API key (SHA-256 hash only; the plaintext is returned once on
+    // generate/rotate). Lets external orgs feed data into plugin ingest.
+    integration: {
+      keyHash: { type: String },
+      keyHint: { type: String },
+      createdAt: { type: Date },
+    },
     settings: {
       goalBonusSp: { type: Number, default: 10, min: 0 }, // flat bonus for hitting a self-set goal (0 = off)
       seasonRewardSp: { type: [Number], default: [50, 30, 20] }, // top-3 season-end bonuses

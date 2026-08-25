@@ -26,14 +26,14 @@ commitments, climb leaderboards, and redeem rewards. Admin controls everything.
 ## Three-layer architecture
 1. **Core engine** (activity-agnostic): identity/roles, courses, **SP ledger**, goals, levels/badges, leaderboards, analytics.
 2. **Plugin layer**: activity modules producing SP via one contract.
-   - **DataSource plugins** (A ingest-and-award: attendance/poll/connector; B submit-and-award: exit tickets/reflections; C workflow: peer review/project phases) — declare `configSchema`, `ingest`, `score`, idempotent award; workflow ones own a phase state machine.
+   - **DataSource plugins** (A ingest-and-award: attendance/poll/connector; B submit-and-award: exit tickets/reflections/generic activity; C workflow: project phases) — declare `configSchema`, `ingest`, `score`, idempotent award; workflow ones own a phase state machine.
    - **MetaRule plugins** (D): watch the ledger/activities — goals, commitments, streaks, leaderboard rewards, redemption.
    - Registry on both sides; adding a plugin = implement contract + register; core untouched.
 3. **Presentation**: role-specific interactive dashboards (admin / teacher / student).
 
 ## Data model (collections)
 Core: `User` (global role) · `Course` · `Membership` (user×course, role, cohortWeek, cachedSpBalance) · `SpTransaction` (append-only ledger).
-Activities: `Activity` (+ per-plugin data: `AttendanceRecord`, `PollResult`, `PeerSubmission`, `PeerGrade`, `ExitTicket`, …).
+Activities: `Activity` (+ per-plugin data: `AttendanceRecord`, `PollResult`, `ExitTicketResponse`, `GenericCompletion`, …).
 Meta: `Goal` · `Commitment` · `Reward` + `Redemption` · `Season` · `LeaderboardPeriod` · `LeagueMembership`.
 Support: `Notification` · `AuditLog`.
 
@@ -49,19 +49,19 @@ Boards: Weekly (Mon reset) · League ladder (30-cohort, 5 tiers, weekly promote/
 5. **Goals + Commitments**. E2E: set goal + pledge; evaluator awards bonus on meeting; miss = no penalty.
 6. **Leaderboards + Leagues + Seasons**. E2E: weekly ranks from ledger; Monday reset promotes/relegates; opt-in hide.
 7. **Redemption store**. E2E: catalog; redeem → ledger debit; balance can't go negative.
-8. **Peer review** workflow plugin. E2E: submit→blind-assign→grade→aggregate→outlier flag→SP (author + reviewers).
-9. **More plugins**: exit tickets, Spandan connector, Vibe connector (token/CSV fallback — public API is now 401-gated), project phases. E2E each.
+8. ~~Peer review~~ workflow plugin — **removed by product decision 2026-08-05** (was: submit→blind-assign→grade→aggregate→outlier flag→SP).
+9. **More plugins**: ~~exit tickets~~ ✓ (2026-08-05, in-app + Google Form CSV), ~~Spandan connector~~ ✓, ~~Vibe connector~~ ✓ (token/CSV fallback — public API is now 401-gated), ~~generic activity template~~ ✓ (2026-08-05), project phases (pending). E2E each.
 10. **Polish**: Socket.io (live leaderboard/notifications), teacher analytics + week-1 at-risk flag.
 
 ## Deferred / planned enhancements
-- **Course Modules bucket + activation** (user request 2026-08-01): when designing a course, the teacher picks modules from a catalog (Attendance, Vibe, Spandan, Peer Review, Exit Tickets, Project Phases…) and enables the ones they want; connector modules (Vibe/Spandan) capture their config at activation; only enabled modules render as course sections. Registry gains per-module metadata (name, icon, category, status: available | coming-soon, needs-connector). Unbuilt modules show as "coming soon" so the full bucket is visible. Slot around Phase 9 once several plugins exist.
+- **Course Modules bucket + activation** (user request 2026-08-01): when designing a course, the teacher picks modules from a catalog (Attendance, Vibe, Spandan, Exit Tickets, Generic Activity, Project Phases…) and enables the ones they want; connector modules (Vibe/Spandan) capture their config at activation; only enabled modules render as course sections. Registry carries per-module metadata (name, icon, category, status: available | coming-soon, needs-connector). **Done 2026-08-05**: catalog metadata + "coming soon" rendering (Project Phases, LTI 1.3) live in `config/modules.js` + `ModuleChecklist.jsx`.
 
 ## Phase 9 modules (standalone product; teachers enable from the bucket) — spec 2026-08-01
 Integration model: **pull connectors** (Spurti fetches from a configurable API endpoint + token, or CSV) for teacher-facing platforms; **push Integration API** (per-course API key) for orgs (e.g. Samagama) to feed data. Both funnel into the same plugin `ingest`. LMS: Tier-1 via adapter over the Integration API; Tier-2 **LTI 1.3** as its own later module (SSO + roster/NRPS + gradebook/AGS = the one outbound direction). Everything except LTI is normal feature work.
 - **Spandan (polls + attendance)** — per session: student poll scores → SP, and attendance from **room join/leave** times → SP (lab is moving Zoom → YouTube Live, so attendance comes from join/leave, not Zoom CSV). Pull from a Spandan-shaped API or CSV.
 - **Vibe (course completion)** — teacher enables Vibe, adds course API(s); Spurti fetches each student's **completion %** → banded SP. A student may have **multiple video courses**; each course is a source.
-- **Exit ticket** — either **Google-Form based** (import responses) or **platform/API based** (ask for the API when platform-based). Fill ticket → SP.
-- **Generic activity template (SPA-like)** — teacher defines a number of questions/assignments and the **minimum count a student must finish**; completing ≥ minimum → SP.
+- **Exit ticket** — **built 2026-08-05**: in-app submissions + Google-Form CSV import (rows matched by email, content-hash idempotent, per-student cap). The platform/API-based ingest variant remains open.
+- **Generic activity template (SPA-like)** — **built 2026-08-05**: teacher defines a list of questions/assignments (items) and the **minimum count a student must finish**; completing ≥ minimum → SP (awarded once).
 (We build + enhance these one at a time.)
 
 ## Testing

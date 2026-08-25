@@ -29,7 +29,7 @@ export default function ModuleSettings({ courseId, course, onSaved }) {
         <h3 className="font-medium mb-3">Course</h3>
         <label className="text-sm text-slate-500 flex flex-col gap-1 max-w-md">
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" />
         </label>
       </div>
 
