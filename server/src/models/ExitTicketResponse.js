@@ -14,6 +14,8 @@ const exitTicketResponseSchema = new mongoose.Schema(
     submittedAt: { type: Date, default: Date.now },
     // Denormalized: SP the student earned for this response (set at creation).
     awardedSp: { type: Number, default: 0 },
+    // Set only on CSV insertion so an ingest can identify the rows this call created.
+    ingestBatch: { type: String, default: null },
   },
   { timestamps: true }
 );

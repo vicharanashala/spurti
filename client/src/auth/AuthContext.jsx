@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, tokenStore } from '../lib/api.js';
+import { connectSocket, disconnectSocket } from '../lib/socket.js';
 
 const AuthContext = createContext(null);
 
@@ -15,7 +16,11 @@ export function AuthProvider({ children }) {
       return;
     }
     api('/auth/me')
-      .then((d) => !cancelled && setUser(d.user))
+      .then((d) => {
+        if (cancelled) return;
+        setUser(d.user);
+        connectSocket();
+      })
       .catch(() => tokenStore.clear())
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -27,6 +32,7 @@ export function AuthProvider({ children }) {
     const d = await api('/auth/login', { method: 'POST', body: { email, password }, auth: false });
     tokenStore.set(d);
     setUser(d.user);
+    connectSocket();
     return d.user;
   }, []);
 
@@ -34,6 +40,7 @@ export function AuthProvider({ children }) {
     const d = await api('/auth/register', { method: 'POST', body: payload, auth: false });
     tokenStore.set(d);
     setUser(d.user);
+    connectSocket();
     return d.user;
   }, []);
 
@@ -41,6 +48,7 @@ export function AuthProvider({ children }) {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
     tokenStore.clear();
     setUser(null);
+    disconnectSocket();
   }, []);
 
   // Bootstrap a session from an LTI 1.3 launch (server redirects here with ?token=...).
@@ -49,6 +57,7 @@ export function AuthProvider({ children }) {
     tokenStore.set({ accessToken });
     const d = await api('/auth/me');
     setUser(d.user);
+    connectSocket();
     return d.user;
   }, []);
 

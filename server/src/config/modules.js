@@ -9,12 +9,13 @@ export const MODULE_CATALOG = [
   { key: 'generic', name: 'Generic Activity', category: 'activity', emoji: '📋', status: 'available', needsConnector: false, description: 'A checklist of questions/assignments; finishing the minimum earns SP.' },
   { key: 'spandan', name: 'Spandan Polls', category: 'connector', emoji: '📊', status: 'available', needsConnector: true, description: 'Sync poll sessions from the Spandan API; SP by correctness.' },
   { key: 'vibe', name: 'Vibe Courses', category: 'connector', emoji: '🎬', status: 'available', needsConnector: true, description: 'Sync video-course completion from Vibe; SP by completion %.' },
+  { key: 'faq', name: 'FAQ Contributions', category: 'connector', emoji: '❓', status: 'available', needsConnector: true, description: 'Sync community contributions from the Yaksha FAQ Portal; SP for posts, answers, and accepted answers.' },
   { key: 'leaderboards', name: 'Leaderboards & Leagues', category: 'feature', emoji: '🏆', status: 'available', needsConnector: false, description: 'Weekly reset boards, a 5-tier league ladder, monthly seasons.' },
   { key: 'achievements', name: 'Achievements', category: 'feature', emoji: '🏆', status: 'available', needsConnector: false, description: 'Milestone-based achievement cards students earn automatically.' },
   { key: 'goals', name: 'Goals & Commitments', category: 'feature', emoji: '🎯', status: 'available', needsConnector: false, description: 'Student-set goals + teacher-enabled activity commitments.' },
   // Planned modules — visible in the bucket as "coming soon" (not selectable).
   { key: 'projectPhases', name: 'Project Phases', category: 'activity', emoji: '🧩', status: 'coming-soon', needsConnector: false, description: 'A workflow activity that runs submit → review → finalize phases (coming soon).' },
-  { key: 'lti', name: 'LTI 1.3 (LMS)', category: 'integration', emoji: '🔗', status: 'available', needsConnector: true, description: 'Sign in from your LMS with SSO (Phase A). Roster sync + grade passback coming in Phase B/C.' },
+  { key: 'lti', name: 'LTI 1.3 (LMS)', category: 'integration', emoji: '🔗', status: 'available', needsConnector: true, description: 'SSO from your LMS, NRPS roster sync, AGS grade passback — all phases complete.' },
 ];
 
 export const MODULE_KEYS = MODULE_CATALOG.map((m) => m.key);

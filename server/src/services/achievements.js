@@ -2,10 +2,12 @@ import { Achievement } from '../models/Achievement.js';
 import { Membership } from '../models/Membership.js';
 import { Goal } from '../models/Goal.js';
 import { GenericCompletion } from '../models/GenericCompletion.js';
+import { FaqRecord } from '../models/FaqRecord.js';
 import { Milestone } from '../models/Milestone.js';
 import { SpTransaction } from '../models/SpTransaction.js';
 import { spLevel } from '../utils/spLevel.js';
 import { weekWindow } from '../utils/timeWindows.js';
+import mongoose from 'mongoose';
 
 // ---------------------------------------------------------------------------
 // Built-in milestone categories. Achievements are earned automatically the
@@ -62,6 +64,31 @@ const CATEGORIES = [
       { value: 10, icon: '🌟', title: 'Goal Champion', detail: 'Achieved 10 goals' },
     ],
   },
+  {
+    key: 'faq',
+    label: 'FAQ Contributions',
+    icon: '❓',
+    current: (s) => s.faqContributions,
+    steps: [
+      { value: 1, icon: '💬', title: 'First Post', detail: 'Made your first FAQ contribution' },
+      { value: 3, icon: '🗣️', title: 'Voice Heard', detail: 'Contributed 3 times to FAQs' },
+      { value: 5, icon: '📚', title: 'FAQ Contributor', detail: 'Contributed 5 times to FAQs' },
+      { value: 10, icon: '🎓', title: 'FAQ Expert', detail: 'Contributed 10 times to FAQs' },
+      { value: 20, icon: '🏛️', title: 'Knowledge Pillar', detail: 'Contributed 20 times to FAQs' },
+    ],
+  },
+  {
+    key: 'faqAccepted',
+    label: 'Accepted Answers',
+    icon: '✅',
+    current: (s) => s.faqAcceptedAnswers,
+    steps: [
+      { value: 1, icon: '✅', title: 'Answer Verified', detail: 'Had an answer accepted' },
+      { value: 3, icon: '🌟', title: 'Trusted Helper', detail: '3 answers accepted' },
+      { value: 5, icon: '🏅', title: 'Knowledge Champion', detail: '5 answers accepted' },
+      { value: 10, icon: '👑', title: 'FAQ Legend', detail: '10 answers accepted' },
+    ],
+  },
 ];
 
 // Leaderboard-driven champion crowns: rank #1 earns them automatically.
@@ -70,6 +97,7 @@ const CHAMPION_CATEGORIES = [
   { key: 'champion:sp', label: 'SP Champions', icon: '👑', source: null },
   { key: 'champion:attendance', label: 'Attendance Champions', icon: '🗓️', source: 'attendance' },
   { key: 'champion:poll', label: 'Poll Champions', icon: '📊', source: 'spandan' },
+  { key: 'champion:faq', label: 'FAQ Champions', icon: '❓', source: 'faq' },
 ];
 
 // Map a milestone triggerType to the matching stat getter.
@@ -78,6 +106,8 @@ const TRIGGER_METRICS = {
   activities: (s) => s.activitiesCompleted,
   goals: (s) => s.goalsAchieved,
   level: (s) => s.level,
+  faqPosts: (s) => s.faqContributions,
+  faqAccepted: (s) => s.faqAcceptedAnswers,
 };
 
 // Gather the stats needed to evaluate all milestones.
@@ -86,15 +116,24 @@ async function gatherStats(courseId, userId) {
     .select('cachedSpBalance highestSpEver')
     .lean();
 
-  const [goalsAchieved, activitiesCompleted] = await Promise.all([
+  const faqCourseId = new mongoose.Types.ObjectId(courseId);
+  const faqUserId = new mongoose.Types.ObjectId(userId);
+
+  const [goalsAchieved, activitiesCompleted, faqAgg] = await Promise.all([
     Goal.countDocuments({ courseId, userId, status: 'achieved' }),
     GenericCompletion.countDocuments({ courseId, userId, awarded: true }),
+    FaqRecord.aggregate([
+      { $match: { courseId: faqCourseId, userId: faqUserId } },
+      { $group: { _id: null, posts: { $sum: '$postsCount' }, answers: { $sum: '$answersCount' }, accepted: { $sum: '$acceptedAnswers' } } },
+    ]),
   ]);
 
   const highestSp = membership?.highestSpEver ?? 0;
   const level = spLevel(highestSp);
+  const faqContributions = (faqAgg[0]?.posts ?? 0) + (faqAgg[0]?.answers ?? 0);
+  const faqAcceptedAnswers = faqAgg[0]?.accepted ?? 0;
 
-  return { highestSp, level, goalsAchieved, activitiesCompleted };
+  return { highestSp, level, goalsAchieved, activitiesCompleted, faqContributions, faqAcceptedAnswers };
 }
 
 // Rank the student against peers on positive SP earnings — weekly and all-time.

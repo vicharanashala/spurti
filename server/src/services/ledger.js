@@ -120,7 +120,7 @@ export async function awardMany({ courseId, activityId, type, source, reason = '
 
   const userIds = nonzero.map((a) => a.userId);
   const memberships = await Membership.find({ courseId, userId: { $in: userIds }, status: 'active' })
-    .select('_id userId cachedSpBalance')
+    .select('_id userId cachedSpBalance highestSpEver')
     .lean();
   const byUser = new Map(memberships.map((m) => [m.userId.toString(), m]));
 
@@ -150,12 +150,14 @@ export async function awardMany({ courseId, activityId, type, source, reason = '
 
   // Realtime fan-out: per-student balance/level update + a single course-level "sp:awarded"
   // burst so the teacher dashboard / live feed refreshes after a bulk import.
-  const peakByUser = new Map(peakOps.map((p, i) => [txDocs[i]?.userId?.toString(), txDocs[i]?.balanceAfter ?? 0]));
+  // Level is derived from highestSpEver (never drops), matching postTransaction — a
+  // reconciliation/spend must not demote a student whose peak was higher historically.
   for (const tx of txDocs) {
+    const m = byUser.get(tx.userId.toString());
     emitSpChanged({
       courseId, userId: tx.userId,
       balance: tx.balanceAfter,
-      level: spLevel(Math.max(peakByUser.get(tx.userId.toString()) ?? 0, tx.balanceAfter)),
+      level: spLevel(Math.max(m?.highestSpEver ?? 0, tx.balanceAfter)),
       reason,
     });
   }

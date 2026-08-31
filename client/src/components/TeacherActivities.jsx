@@ -441,7 +441,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               )}
               {open && a.type === 'exitTicket' && <TeacherExitTicketPanel courseId={courseId} activity={a} onChange={load} />}
               {open && a.type === 'generic' && <TeacherGenericPanel courseId={courseId} activity={a} onChange={load} />}
-              {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
+              {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse' || a.type === 'faq') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </div>
           );
         })}

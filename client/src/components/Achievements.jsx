@@ -1,15 +1,18 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 
-const TRIGGER_LABEL = { sp: 'SP earned', activities: 'activities completed', goals: 'goals achieved', level: 'level reached' };
+const TRIGGER_LABEL = { sp: 'SP earned', activities: 'activities completed', goals: 'goals achieved', level: 'level reached', faqPosts: 'FAQ contributions', faqAccepted: 'accepted answers' };
 const CATEGORY_LABELS = {
   level: '🏅 Levels',
   sp: '💰 Spurti Points',
   activities: '📋 Activities',
   goals: '⭐ Goals',
+  faq: '❓ FAQ Contributions',
+  faqAccepted: '✅ Accepted Answers',
   'champion:sp': '👑 SP Champions',
   'champion:attendance': '🗓️ Attendance Champions',
   'champion:poll': '📊 Poll Champions',
+  'champion:faq': '❓ FAQ Champions',
 };
 
 function ProgressBar({ current, target }) {
@@ -242,6 +245,8 @@ function TeacherView({ courseId }) {
                 <option value="activities">Activities completed</option>
                 <option value="goals">Goals achieved</option>
                 <option value="level">Level reached</option>
+                <option value="faqPosts">FAQ contributions</option>
+                <option value="faqAccepted">Accepted answers</option>
               </select>
             </label>
             <label className="text-sm muted flex flex-col gap-1">

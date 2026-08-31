@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect } from 'react';
-import { getSocket } from './socket.js';
+import { getSocket } from '../lib/socket.js';
 
 // Hook that auto-subscribes to events when the component mounts.
 // Returns an unsubscribe function if you need to detach manually.

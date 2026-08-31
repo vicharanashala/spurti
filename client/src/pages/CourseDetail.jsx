@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { getSocket } from '../lib/socket.js';
+import { useSpChanged } from '../realtime/useSocket.js';
 import AppHeader, { ROLE_STYLE } from '../components/AppHeader.jsx';
 import TeacherActivities from '../components/TeacherActivities.jsx';
 import StudentActivities from '../components/StudentActivities.jsx';
@@ -10,6 +10,7 @@ import Leaderboards from '../components/Leaderboards.jsx';
 import Achievements from '../components/Achievements.jsx';
 import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
+import FaqConnector from '../components/FaqConnector.jsx';
 import ModuleSettings from '../components/ModuleSettings.jsx';
 import CourseIntegration from '../components/CourseIntegration.jsx';
 import CourseLti from '../components/CourseLti.jsx';
@@ -26,24 +27,15 @@ function StudentSp({ courseId }) {
     api(`/courses/${courseId}/sp/me`).then(setSp).catch(() => setSp({ error: true }));
   }, [courseId]);
 
-  // Real-time SP updates
-  useEffect(() => {
-    const socket = getSocket();
-    if (!socket || !user?.id) return;
-
-    const handler = (payload) => {
-      if (payload.courseId === courseId) {
-        setSp((prev) => ({
-          ...prev,
-          balance: payload.balance,
-          level: payload.level,
-          transactions: [{ type: 'realtime', reason: 'Balance updated', amount: payload.balance - (prev?.balance ?? 0), createdAt: new Date().toISOString(), ...payload }],
-        }));
-      }
-    };
-    socket.on('sp:changed', handler);
-    return () => socket.off('sp:changed', handler);
-  }, [courseId, user?.id]);
+  // Real-time SP updates — only own balance changes (uses are filtered by course + user).
+  useSpChanged(courseId, user?.id, (payload) => {
+    setSp((prev) => ({
+      ...prev,
+      balance: payload.balance,
+      level: payload.level,
+      transactions: [{ type: 'realtime', reason: 'Balance updated', amount: payload.balance - (prev?.balance ?? 0), createdAt: new Date().toISOString(), ...payload }],
+    }));
+  });
 
   if (!sp) return <p className="text-sm muted">Loading SP…</p>;
   if (sp.error) return <p className="text-sm text-error">Failed to load SP</p>;
@@ -235,7 +227,7 @@ export default function CourseDetail() {
     if (isTeacher) {
       tabs.push({ key: 'members', label: 'Members' });
       if (has('attendance') || has('exitTicket') || has('generic')) tabs.push({ key: 'activities', label: 'Activities' });
-      if (has('spandan') || has('vibe')) tabs.push({ key: 'connectors', label: 'Connectors' });
+      if (has('spandan') || has('vibe') || has('faq')) tabs.push({ key: 'connectors', label: 'Connectors' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (has('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       tabs.push({ key: 'settings', label: 'Settings' });
@@ -243,7 +235,7 @@ export default function CourseDetail() {
       tabs.push({ key: 'lti', label: 'LMS' });
     } else {
       tabs.push({ key: 'home', label: 'Home' });
-      if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe')) tabs.push({ key: 'activities', label: 'Activities' });
+      if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe') || has('faq')) tabs.push({ key: 'activities', label: 'Activities' });
       if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (has('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
     }
@@ -297,6 +289,7 @@ export default function CourseDetail() {
                 <>
                   {has('spandan') && <SpandanConnector courseId={courseId} />}
                   {has('vibe') && <VibeConnector courseId={courseId} />}
+                  {has('faq') && <FaqConnector courseId={courseId} />}
                 </>
               )}
               {tab === 'settings' && isTeacher && <ModuleSettings courseId={courseId} course={data.course} onSaved={loadCourse} />}

@@ -85,3 +85,12 @@ export const activityResults = asyncHandler(async (req, res) => {
   const items = plugin.results ? await plugin.results(req.activity) : [];
   res.json({ items });
 });
+
+// Student-scoped results: returns only the current student's row.
+export const myActivityResults = asyncHandler(async (req, res) => {
+  const plugin = getPlugin(req.activity.type);
+  if (!plugin.results) return res.json({ items: [] });
+  const all = await plugin.results(req.activity);
+  const items = all.filter((r) => r.userId?.toString() === req.user.id);
+  res.json({ items });
+});

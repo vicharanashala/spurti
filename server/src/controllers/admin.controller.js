@@ -34,7 +34,7 @@ export const listUsers = asyncHandler(async (req, res) => {
 // - user-wise SP totals
 // - teacher-wise course stats
 export const getAnalytics = asyncHandler(async (req, res) => {
-  const { days = 30 } = req.validatedQuery.days ?? 30;
+  const { days = 30 } = req.validatedQuery;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
   const [userAgg, courseCount, txAgg, userSpAgg, teacherCoursesAgg, spOverTimeAgg] = await Promise.all([

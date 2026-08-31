@@ -5,7 +5,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { Course } from '../models/Course.js';
 
 // All built-in achievement category keys the teacher can toggle.
-const ACHIEVEMENT_KEYS = ['level', 'sp', 'activities', 'goals', 'champion:sp', 'champion:attendance', 'champion:poll'];
+const ACHIEVEMENT_KEYS = ['level', 'sp', 'activities', 'goals', 'faq', 'faqAccepted', 'champion:sp', 'champion:attendance', 'champion:poll', 'champion:faq'];
 
 const router = Router({ mergeParams: true });
 

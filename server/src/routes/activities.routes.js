@@ -11,6 +11,7 @@ import {
   updateActivity,
   ingestActivity,
   activityResults,
+  myActivityResults,
 } from '../controllers/activities.controller.js';
 import {
   pledgeCommitment,
@@ -34,6 +35,7 @@ router.patch('/:activityId', requireCourseRole('teacher'), loadActivity, validat
 // no-op for JSON requests.
 router.post('/:activityId/ingest', requireCourseRole('teacher'), loadActivity, upload.single('file'), ingestActivity);
 router.get('/:activityId/results', requireCourseRole('teacher'), loadActivity, activityResults);
+router.get('/:activityId/results/me', requireCourseRole('student'), loadActivity, myActivityResults);
 
 // Commitments on an activity: students pledge; teachers view/close.
 router.post('/:activityId/commit', requireCourseRole('student'), loadActivity, pledgeCommitment);

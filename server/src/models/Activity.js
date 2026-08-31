@@ -27,6 +27,9 @@ const activitySchema = new mongoose.Schema(
       totalSp: { type: Number, default: 0 },
       lastIngestAt: { type: Date },
     },
+    // Atomic per-student response counters (keyed by userId) used to enforce the
+    // maxResponses cap under concurrency — safer than count-then-create.
+    responseCounts: { type: Map, of: Number, default: {} },
     // AGS gradebook line item this activity maps to (Phase C). Set when the teacher
     // creates/updates the line item; score posts target this LMS record.
     ltiLineItem: {
