@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { requireCourseRole } from '../middleware/courseAccess.js';
 import spRoutes from './sp.routes.js';
+import spBankRoutes from './spBank.routes.js';
 import activityRoutes from './activities.routes.js';
 import goalRoutes from './goals.routes.js';
 import commitmentRoutes from './commitments.routes.js';
@@ -55,6 +56,8 @@ router.use('/:courseId/lti', ltiCourseRoutes);
 
 // Course-scoped SP ledger routes (award / balances / history).
 router.use('/:courseId/sp', spRoutes);
+// Student-only read view of their own SP ledger (balance header + paginated history).
+router.use('/:courseId/sp-bank', spBankRoutes);
 // Course-scoped activity (plugin) routes.
 router.use('/:courseId/activities', activityRoutes);
 // Student goals + their commitments.

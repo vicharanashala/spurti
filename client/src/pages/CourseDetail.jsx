@@ -8,6 +8,7 @@ import StudentActivities from '../components/StudentActivities.jsx';
 import StudentGoals from '../components/StudentGoals.jsx';
 import Leaderboards from '../components/Leaderboards.jsx';
 import Achievements from '../components/Achievements.jsx';
+import SpBank from '../components/SpBank.jsx';
 import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
 import FaqConnector from '../components/FaqConnector.jsx';
@@ -28,12 +29,23 @@ function StudentSp({ courseId }) {
   }, [courseId]);
 
   // Real-time SP updates — only own balance changes (uses are filtered by course + user).
+  // Prepend a keyed synthetic row instead of replacing the whole history, so the student's
+  // real transaction list is preserved after a realtime event.
   useSpChanged(courseId, user?.id, (payload) => {
     setSp((prev) => ({
       ...prev,
       balance: payload.balance,
       level: payload.level,
-      transactions: [{ type: 'realtime', reason: 'Balance updated', amount: payload.balance - (prev?.balance ?? 0), createdAt: new Date().toISOString(), ...payload }],
+      transactions: [
+        {
+          _id: `rt-${Date.now()}`,
+          type: 'realtime',
+          reason: 'Balance updated',
+          amount: payload.balance - (prev?.balance ?? 0),
+          createdAt: new Date().toISOString(),
+        },
+        ...(prev?.transactions ?? []),
+      ],
     }));
   });
 
@@ -196,6 +208,7 @@ export default function CourseDetail() {
   const { courseId } = useParams();
   const [data, setData] = useState(null);
   const [members, setMembers] = useState(null);
+  const [modules, setModules] = useState([]);
   const [tab, setTab] = useState(null);
   const [err, setErr] = useState(null);
 
@@ -204,6 +217,16 @@ export default function CourseDetail() {
   }, [courseId]);
   const loadMembers = useCallback(() => {
     api(`/courses/${courseId}/members?limit=200`).then((d) => setMembers(d.items)).catch(() => setMembers([]));
+  }, [courseId]);
+  // Module catalog (category metadata) — drives tab gating so we never re-hard-code keys
+  // that live in the registry/catalog (see 1ca303e: plugin keys must come from MODULE_CATALOG).
+  useEffect(() => {
+    api('/modules').then((d) => setModules(d.modules ?? [])).catch(() => {});
+  }, []);
+  // Reset per-course state when navigating between courses (same component stays mounted),
+  // so stale data from the previous course never flashes or leaks into the new view.
+  useEffect(() => {
+    setData(null); setMembers(null); setTab(null); setErr(null);
   }, [courseId]);
   useEffect(loadCourse, [loadCourse]);
 
@@ -218,26 +241,35 @@ export default function CourseDetail() {
   }, [courseId, loadMembers, loadCourse]);
 
   const enabled = data?.course?.enabledModules ?? [];
-  const has = (k) => enabled.includes(k);
+  const hasModule = (key) => enabled.includes(key);
+  // A module key → its catalog category (or null if not in the catalog).
+  const categoryOf = (key) => modules.find((m) => m.key === key)?.category ?? null;
+  // All enabled module keys that belong to a given catalog category.
+  const enabledByCategory = (cat) => enabled.filter((k) => categoryOf(k) === cat && modules.some((m) => m.key === k && m.status === 'available'));
   const students = (members ?? []).filter((m) => m.role === 'student');
 
-  // Build the tab set for this role, gated by enabled modules.
+  // Build the tab set for this role, gated by enabled modules (driven from MODULE_CATALOG
+  // categories, not hard-coded plugin keys).
   const tabs = [];
   if (data) {
+    const activityModules = enabledByCategory('activity');
+    const connectorModules = enabledByCategory('connector');
     if (isTeacher) {
       tabs.push({ key: 'members', label: 'Members' });
-      if (has('attendance') || has('exitTicket') || has('generic')) tabs.push({ key: 'activities', label: 'Activities' });
-      if (has('spandan') || has('vibe') || has('faq')) tabs.push({ key: 'connectors', label: 'Connectors' });
-      if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
-      if (has('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
+      if (activityModules.length) tabs.push({ key: 'activities', label: 'Activities' });
+      if (connectorModules.length) tabs.push({ key: 'connectors', label: 'Connectors' });
+      if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
+      if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       tabs.push({ key: 'settings', label: 'Settings' });
       tabs.push({ key: 'integration', label: 'Integration' });
       tabs.push({ key: 'lti', label: 'LMS' });
     } else {
       tabs.push({ key: 'home', label: 'Home' });
-      if (has('attendance') || has('exitTicket') || has('generic') || has('spandan') || has('vibe') || has('faq')) tabs.push({ key: 'activities', label: 'Activities' });
-      if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
-      if (has('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
+      // Students see activity + connector activities in one Activities tab.
+      if (activityModules.length || connectorModules.length) tabs.push({ key: 'activities', label: 'Activities' });
+      if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
+      if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
+      if (hasModule('spBank')) tabs.push({ key: 'spBank', label: 'SP Bank' });
     }
   }
   useEffect(() => {
@@ -287,9 +319,9 @@ export default function CourseDetail() {
               {tab === 'activities' && isTeacher && <TeacherActivities courseId={courseId} students={students} enabledModules={enabled} />}
               {tab === 'connectors' && isTeacher && (
                 <>
-                  {has('spandan') && <SpandanConnector courseId={courseId} />}
-                  {has('vibe') && <VibeConnector courseId={courseId} />}
-                  {has('faq') && <FaqConnector courseId={courseId} />}
+                  {hasModule('spandan') && <SpandanConnector courseId={courseId} />}
+                  {hasModule('vibe') && <VibeConnector courseId={courseId} />}
+                  {hasModule('faq') && <FaqConnector courseId={courseId} />}
                 </>
               )}
               {tab === 'settings' && isTeacher && <ModuleSettings courseId={courseId} course={data.course} onSaved={loadCourse} />}
@@ -299,13 +331,14 @@ export default function CourseDetail() {
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">
                   <StudentSp courseId={courseId} />
-                  {has('goals') && <StudentGoals courseId={courseId} />}
+                  {hasModule('goals') && <StudentGoals courseId={courseId} />}
                 </div>
               )}
               {tab === 'activities' && !isTeacher && <StudentActivities courseId={courseId} />}
 
               {tab === 'leaderboards' && <Leaderboards courseId={courseId} role={data.myRole} />}
               {tab === 'achievements' && <Achievements courseId={courseId} role={data.myRole} />}
+              {tab === 'spBank' && !isTeacher && <SpBank courseId={courseId} />}
             </div>
           </>
         )}

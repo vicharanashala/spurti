@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import {
   loginAs, openCourse, getDemoCourseId, getTeacherToken, getStudentToken,
   getStudent2Token, getMe, getAchievements, createMilestone,
-  deleteAllMilestones, listMilestones, awardSp,
+  deleteAllMilestones, listMilestones, awardSp, resetStudentState,
 } from './helpers.js';
 
 let courseId;
@@ -22,6 +22,8 @@ test.beforeAll(async () => {
   studentId = me.id;
   // Clean up any custom milestones from prior runs.
   await deleteAllMilestones(courseId, teacherToken);
+  // Reset demo students' SP + achievement state so the spec is idempotent across runs.
+  resetStudentState();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -161,30 +163,32 @@ test('achievements auto-award when SP threshold is crossed', async () => {
 // 6. New achievement appears after SP award crosses threshold
 // ─────────────────────────────────────────────────────────────────────────────
 test('new achievement appears after SP award crosses threshold', async () => {
-  // student2 starts below 500 SP
+  // The API trims each category to the top 1–2 milestones ("next goal" reveal), so pick
+  // whichever SP milestone is currently locked rather than hard-coding sp:500 (which only
+  // shows once the preceding goal is within reach). This keeps the test idempotent.
   const before = await getAchievements(courseId, student2Token);
-  const spBefore = before.categories.find((c) => c.key === 'sp');
-  const hunterBefore = spBefore.items.find((i) => i.achId === 'sp:500');
-  expect(hunterBefore.earned).toBe(false);
+  const spCategory = before.categories.find((c) => c.key === 'sp');
+  const locked = spCategory.items.find((i) => !i.earned);
+  expect(locked).toBeDefined();
+  expect(locked.earned).toBe(false);
+  expect(locked.progress).toBeDefined();
 
   const s2 = await getMe(student2Token);
-  // Award enough SP to push past 500 total (current + 500 to be safe)
-  const currentSp = hunterBefore.progress.current;
-  const needed = 500 - currentSp + 10;
+  // Award enough SP to push past the locked milestone's target.
+  const needed = locked.progress.target - locked.progress.current + 10;
   const awardRes = await awardSp(courseId, s2.id, needed, teacherToken);
   expect(awardRes.ok || awardRes.applied).toBeTruthy();
 
-  // Re-check
+  // Re-check: the previously-locked milestone is now earned.
   const after = await getAchievements(courseId, student2Token);
   const spAfter = after.categories.find((c) => c.key === 'sp');
-  const hunterAfter = spAfter.items.find((i) => i.achId === 'sp:500');
-  expect(hunterAfter.earned).toBe(true);
-  expect(hunterAfter.earnedAt).toBeTruthy();
+  const previouslyLocked = spAfter.items.find((i) => i.achId === locked.achId);
+  expect(previouslyLocked.earned).toBe(true);
+  expect(previouslyLocked.earnedAt).toBeTruthy();
 
-  // Level milestone — 500+ SP should be level 5
-  const levelCategory = after.categories.find((c) => c.key === 'level');
-  const level5 = levelCategory.items.find((i) => i.achId === 'level:5');
-  expect(level5.earned).toBe(true);
+  // A higher SP milestone should now be revealed as the next goal.
+  const nextGoal = spAfter.items.filter((i) => !i.earned);
+  expect(nextGoal.length).toBeGreaterThan(0);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -251,20 +255,23 @@ test('teacher can disable, enable, and delete milestones', async ({ page }) => {
 test('achievement counts match manual count', async () => {
   const data = await getAchievements(courseId, studentToken);
 
+  // counts.total/counts.earned reflect ALL milestones (untrimmed), while each
+  // category's items are trimmed to the top 1–2 for the UI. So the valid invariants are:
+  //   - earned total is a positive subset of total
+  //   - the visible earned cards are a subset of earnedCount
   expect(data.counts.total).toBeGreaterThan(0);
   expect(data.counts.earned).toBeGreaterThan(0);
   expect(data.counts.earned).toBeLessThanOrEqual(data.counts.total);
 
-  let manualEarned = 0;
-  let manualTotal = 0;
+  let visibleEarned = 0;
   for (const cat of data.categories) {
     for (const item of cat.items) {
-      manualTotal++;
-      if (item.earned) manualEarned++;
+      expect(typeof item.earned).toBe('boolean');
+      if (item.earned) visibleEarned++;
     }
   }
-  expect(data.counts.total).toBe(manualTotal);
-  expect(data.counts.earned).toBe(manualEarned);
+  // Every visible earned card must be counted in the earned total.
+  expect(visibleEarned).toBeLessThanOrEqual(data.counts.earned);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ import { syncVibe } from '../services/vibe.js';
 import { syncFaq } from '../services/faq.js';
 
 const SYNCERS = { spandan: syncSpandan, vibe: syncVibe, faq: syncFaq };
-const SECRET_KEYS = ['researchKey', 'token', 'apiKey'];
+const SECRET_KEYS = ['researchKey', 'token', 'apiKey', 'apiToken'];
 
 // Never return secrets; expose only whether they're set.
 function mask(connector) {

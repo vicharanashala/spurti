@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { LtiPlatform } from '../models/LtiPlatform.js';
 import { Activity } from '../models/Activity.js';
 import { Membership } from '../models/Membership.js';
@@ -165,7 +166,9 @@ export async function syncActivityScores({ course, activity, onlyUserId }) {
   const lineItem = await ensureLineItem({ course, activity });
 
   const match = { courseId: course._id, activityId: activity._id, type: 'activity' };
-  if (onlyUserId) match.userId = onlyUserId;
+  // aggregate() does not auto-cast strings to ObjectId — validate + cast the optional
+  // single-student filter or the $match would silently match nothing.
+  if (onlyUserId) match.userId = new mongoose.Types.ObjectId(onlyUserId);
 
   const rows = await SpTransaction.aggregate([
     { $match: match },

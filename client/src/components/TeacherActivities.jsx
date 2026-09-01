@@ -250,23 +250,18 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const create = async (e) => {
     e.preventDefault();
     setErr(null);
+    // Base config from the plugin's own defaults (safe for any registry type — never the
+    // attendance-specific {durationMinutes} for an unrelated plugin).
+    const plugin = catalog.find((p) => p.type === type);
+    const fallback = plugin?.defaultConfig ?? {};
     const config =
       type === 'exitTicket'
-        ? {
-          spPerTicket: Number(spPerTicket),
-          allowMultiple,
-          maxResponses: Number(maxResponses),
-          questions: questions
-            .filter((q) => q.prompt.trim())
-            .map((q) => ({ prompt: q.prompt.trim(), type: q.type })),
-        }
+        ? { ...fallback, spPerTicket: Number(spPerTicket), allowMultiple, maxResponses: Number(maxResponses), questions: questions.filter((q) => q.prompt.trim()).map((q) => ({ prompt: q.prompt.trim(), type: q.type })) }
         : type === 'generic'
-          ? {
-            items: genericItems.filter((i) => i.trim()),
-            minimum: Number(genericMin),
-            spOnCompletion: Number(genericSp),
-          }
-          : { durationMinutes: Number(duration) };
+          ? { ...fallback, items: genericItems.filter((i) => i.trim()), minimum: Number(genericMin), spOnCompletion: Number(genericSp) }
+          : type === 'attendance'
+            ? { ...fallback, durationMinutes: Number(duration) }
+            : { ...fallback };
     if (type === 'exitTicket' && config.questions.length === 0) {
       setErr('Add at least one question');
       return;

@@ -22,3 +22,13 @@ export const listTxnSchema = z.object({
     type: z.string().optional(),
   }),
 });
+
+// Pagination shared by the student SP Bank view. `source` optionally filters to a
+// subsystem (e.g. 'attendance', 'spandan', 'activity') so a student can drill in.
+export const spBankSchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    source: z.string().max(64).optional(),
+  }),
+});

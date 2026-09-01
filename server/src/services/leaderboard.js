@@ -66,6 +66,7 @@ export async function weeklyBoard(course, viewerId, limit = 50) {
     window: win,
     items: items.slice(0, limit),
     me: { ...(me ?? { rank: null, score: scores.get(String(viewerId)) ?? 0 }), hidden },
+    hidden,
   };
 }
 
@@ -80,19 +81,23 @@ export async function seasonBoard(course, viewerId, limit = 50) {
     .map(([uid, score]) => ({ userId: uid, score, name: meta.get(uid)?.name ?? 'Unknown', hidden: !!meta.get(uid)?.hideFromLeaderboard }))
     .sort((a, b) => b.score - a.score);
   const { items, me } = rankAndProject(sorted, viewerId);
-  return { window: win, items: items.slice(0, limit), me: me ?? { rank: null, score: scores.get(String(viewerId)) ?? 0 } };
+  const seasonHidden = !!meta.get(String(viewerId))?.hideFromLeaderboard;
+  return { window: win, items: items.slice(0, limit), me: { ...(me ?? { rank: null, score: scores.get(String(viewerId)) ?? 0 }), hidden: seasonHidden }, hidden: seasonHidden };
 }
 
 export async function allTimeBoard(course, viewerId, limit = 50) {
-  const rows = await Membership.aggregate([
-    { $match: { courseId: course._id, role: 'student', status: 'active' } },
-    { $lookup: { from: 'users', localField: 'userId', foreignField: '_id', as: 'u' } },
-    { $unwind: '$u' },
-    { $sort: { highestSpEver: -1 } },
-    { $project: { userId: 1, score: '$highestSpEver', name: '$u.name', hidden: '$hideFromLeaderboard' } },
+  const [rows, viewer] = await Promise.all([
+    Membership.aggregate([
+      { $match: { courseId: course._id, role: 'student', status: 'active' } },
+      { $lookup: { from: 'users', localField: 'userId', foreignField: '_id', as: 'u' } },
+      { $unwind: '$u' },
+      { $sort: { highestSpEver: -1 } },
+      { $project: { userId: 1, score: '$highestSpEver', name: '$u.name', hidden: '$hideFromLeaderboard' } },
+    ]),
+    Membership.findOne({ courseId: course._id, userId: viewerId, role: 'student', status: 'active' }).select('hideFromLeaderboard').lean(),
   ]);
   const { items, me } = rankAndProject(rows.map((r) => ({ ...r, hidden: !!r.hidden })), viewerId);
-  return { items: items.slice(0, limit), me: me ?? { rank: null, score: 0 } };
+  return { items: items.slice(0, limit), me: me ?? { rank: null, score: 0 }, hidden: !!viewer?.hideFromLeaderboard };
 }
 
 // Ensure every active student has a league membership (new joiners start at Bronze).
@@ -163,6 +168,7 @@ export async function leagueBoard(course, viewerId) {
     relegate,
     window: win,
     items,
+    hidden: !!meta.get(String(viewerId))?.hideFromLeaderboard,
   };
 }
 

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { SpTransaction } from '../models/SpTransaction.js';
 import { Membership } from '../models/Membership.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -71,27 +72,44 @@ export async function postTransaction({
       },
     ]);
 
+    // Under a duplicate-idempotency-key race the loser can reverse an extra $inc on the cache
+    // AFTER we snapshot `membership.cachedSpBalance`, inflating this row's balanceAfter. The
+    // compensation touches only the membership cache, never the committed ledger, so the
+    // authoritative running balance is the sum of committed transactions. Rederive it and patch
+    // the row + use it for the return/emits so the audit trail and SP Bank snapshots stay truthful.
+    let balanceAfter = membership.cachedSpBalance;
+    if (idempotencyKey) {
+      const [agg] = await SpTransaction.aggregate([
+        { $match: { courseId: new mongoose.Types.ObjectId(String(courseId)), userId: new mongoose.Types.ObjectId(String(userId)) } },
+        { $group: { _id: null, sum: { $sum: '$amount' } } },
+      ]);
+      balanceAfter = agg?.sum ?? 0;
+      if (balanceAfter !== membership.cachedSpBalance) {
+        await SpTransaction.updateOne({ _id: tx._id }, { $set: { balanceAfter } });
+      }
+    }
+
     // Raise the permanent peak ONLY after the award is durably recorded — so a duplicate
     // that gets compensated below can never inflate highestSpEver (and thus the level).
     // A pipeline `$max` update is null-safe, so it also self-heals legacy memberships that
     // predate the field.
     await Membership.updateOne({ _id: membership._id }, [
-      { $set: { highestSpEver: { $max: [{ $ifNull: ['$highestSpEver', 0] }, membership.cachedSpBalance] } } },
+      { $set: { highestSpEver: { $max: [{ $ifNull: ['$highestSpEver', 0] }, balanceAfter] } } },
     ]);
 
     // Realtime fan-out: balance/level change goes to the student + their course room;
     // positive awards also broadcast as a feed event for teachers.
     emitSpChanged({
       courseId, userId,
-      balance: membership.cachedSpBalance,
-      level: spLevel(Math.max(membership.highestSpEver ?? 0, membership.cachedSpBalance)),
+      balance: balanceAfter,
+      level: spLevel(Math.max(membership.highestSpEver ?? 0, balanceAfter)),
       reason,
     });
     if (amount > 0) {
       emitSpAwarded({ courseId, userId, amount, reason, source, type });
     }
 
-    return { transaction: tx.toJSON(), applied: true, balance: membership.cachedSpBalance };
+    return { transaction: tx.toJSON(), applied: true, balance: balanceAfter };
   } catch (err) {
     if (err.code === 11000 && idempotencyKey) {
       // Lost the race: undo the increment we just applied, return the winning transaction.

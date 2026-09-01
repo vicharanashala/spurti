@@ -73,3 +73,12 @@ export async function deleteAllMilestones(courseId, token) {
 // SP award
 export const awardSp = (courseId, userId, amount, token) =>
   api('POST', `/api/courses/${courseId}/sp/award`, token, { userId, amount, reason: 'E2E test award' });
+
+// Reset demo students' SP + achievements to the seed baseline so the achievements spec
+// is idempotent across runs (see server/tests/reset-student-state.mjs). Must run from server/.
+export function resetStudentState() {
+  const { execFileSync } = require('node:child_process');
+  const path = require('node:path');
+  const serverDir = path.resolve(__dirname, '../../server');
+  execFileSync(process.execPath, ['tests/reset-student-state.mjs'], { cwd: serverDir, stdio: 'inherit' });
+}

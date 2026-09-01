@@ -62,7 +62,7 @@ export default function Leaderboards({ courseId, role }) {
   }, [load]);
 
   const toggleHide = async () => {
-    const next = !(data?.me?.hidden);
+    const next = !(data?.hidden);
     await api(`/courses/${courseId}/leaderboards/hide`, { method: 'PATCH', body: { hidden: next } }).catch(() => {});
     load();
   };
@@ -135,7 +135,7 @@ export default function Leaderboards({ courseId, role }) {
       <div className="mt-4 flex items-center justify-between">
         {role === 'student' ? (
           <label className="flex items-center gap-2 text-xs muted">
-            <input type="checkbox" checked={!!data?.me?.hidden} onChange={toggleHide} />
+            <input type="checkbox" checked={!!data?.hidden} onChange={toggleHide} />
             Hide me from others (I stay ranked)
           </label>
         ) : (

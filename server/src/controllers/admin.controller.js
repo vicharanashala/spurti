@@ -103,6 +103,50 @@ export const getAnalytics = asyncHandler(async (req, res) => {
   const awardsBySource = {};
   for (const s of txAggBySource) awardsBySource[s._id] = { count: s.count, total: s.total };
 
+  // At-risk students: active members of a course who earned 0 SP in the period (week-1 flag).
+  // Single aggregation: per course, the ids + names of active student members with no positive
+  // earnings in the window. Members with absolutely no rows are treated as 0 earned -> at risk.
+  const atRisk = await Course.aggregate([
+    { $lookup: { from: 'memberships', localField: '_id', foreignField: 'courseId', as: 'members' } },
+    { $unwind: '$members' },
+    { $match: { 'members.role': 'student', 'members.status': 'active' } },
+    {
+      $lookup: {
+        from: 'sptransactions',
+        let: { course: '$_id', user: '$members.userId' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$courseId', '$$course'] },
+                  { $eq: ['$userId', '$$user'] },
+                  { $gt: ['$amount', 0] },
+                  { $gte: ['$createdAt', since] },
+                ],
+              },
+            },
+          },
+        ],
+        as: 'earned',
+      },
+    },
+    // Keep only members who earned nothing in the window.
+    { $match: { earned: { $size: 0 } } },
+    { $lookup: { from: 'users', localField: 'members.userId', foreignField: '_id', as: 'u' } },
+    { $unwind: '$u' },
+    {
+      $group: {
+        _id: '$_id',
+        title: { $first: '$title' },
+        atRisk: { $push: { userId: '$members.userId', name: '$u.name' } },
+      },
+    },
+    { $project: { title: 1, atRisk: 1 } },
+  ]);
+  const atRiskStudents = {};
+  for (const c of atRisk) atRiskStudents[c._id] = { title: c.title, studentIds: c.atRisk };
+
   res.json({
     totalUsers: userTotals,
     usersByRole,
@@ -116,19 +160,7 @@ export const getAnalytics = asyncHandler(async (req, res) => {
     spOverTime: spOverTimeAgg.map((d) => ({ date: d._id, earned: d.earned, spent: d.spent, count: d.count })),
     userWiseSP: userSpAgg,
     teacherCourses: teacherCoursesAgg,
-    atRiskStudents: {},  // students with 0 SP in the period (week-1 flag)
     awardsBySource,
-    // At-risk students: those who earned 0 SP in the period (week-1 flag)
-    atRiskStudents: (() => {
-      const result = {};
-      if (teacherCoursesAgg && userSpAgg) {
-        for (const [courseId, members] of Object.entries(teacherCoursesAgg)) {
-          result[courseId] = members
-            .filter((m) => userSpAgg[m.userId] && userSpAgg[m.userId].total === 0)
-            .map((m) => m.userId);
-        }
-      }
-      return result;
-    })(),
+    atRiskStudents,
   });
 });
