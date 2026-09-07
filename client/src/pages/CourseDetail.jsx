@@ -260,6 +260,7 @@ export default function CourseDetail() {
       if (connectorModules.length) tabs.push({ key: 'connectors', label: 'Connectors' });
       if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
+      if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
       tabs.push({ key: 'settings', label: 'Settings' });
       tabs.push({ key: 'integration', label: 'Integration' });
       tabs.push({ key: 'lti', label: 'LMS' });
