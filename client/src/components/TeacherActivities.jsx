@@ -256,7 +256,7 @@ export default function TeacherActivities({ courseId, students, enabledModules }
   const create = async (e) => {
     e.preventDefault();
     setErr(null);
-// Base config from the plugin's own defaults (safe for any registry type — never the
+    // Base config from the plugin's own defaults (safe for any registry type — never the
     // attendance-specific {durationMinutes} for an unrelated plugin).
     const plugin = catalog.find((p) => p.type === type);
     const fallback = plugin?.defaultConfig ?? {};
@@ -267,9 +267,11 @@ export default function TeacherActivities({ courseId, students, enabledModules }
           ? { ...fallback, items: genericItems.filter((i) => i.trim()), minimum: Number(genericMin), spOnCompletion: Number(genericSp) }
           : type === 'attendance'
             ? { ...fallback, durationMinutes: Number(duration) }
-          : type === 'checklist'
-            ? { ...fallback, minRequired: Number(minRequired), spPerItem: Number(checklistSp) }
-            : { ...fallback };
+            : type === 'checklist'
+              ? { ...fallback, items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean), minRequired: Number(minRequired), sp: Number(checklistSp) }
+              : type === 'peerEndorsement'
+                ? { ...fallback, items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean), spPerValidEndorsement: Number(endorse.sp), cooldownMinutes: Number(endorse.cooldownMinutes), maxEndorsementsPerMentor: Number(endorse.perMentor), maxMentorsPerItem: Number(endorse.mentorsPerItem) }
+                : { ...fallback };
     if (type === 'exitTicket' && config.questions.length === 0) {
       setErr('Add at least one question');
       return;
@@ -281,47 +283,6 @@ export default function TeacherActivities({ courseId, students, enabledModules }
     if (type === 'checklist' && config.minRequired <= 0) {
       setErr('Minimum items must be at least 1');
       return;
-    }
-=======
-    let config = { durationMinutes: Number(duration) };
-    if (type === 'exitTicket') {
-      config = {
-        spPerTicket: Number(spPerTicket),
-        allowMultiple,
-        maxResponses: Number(maxResponses),
-        questions: questions
-          .filter((q) => q.prompt.trim())
-          .map((q) => ({ prompt: q.prompt.trim(), type: q.type })),
-      };
-      if (config.questions.length === 0) {
-        setErr('Add at least one question');
-        return;
-      }
-    } else if (type === 'generic') {
-      config = {
-        items: genericItems.filter((i) => i.trim()),
-        minimum: Number(genericMin),
-        spOnCompletion: Number(genericSp),
-      };
-      if (config.items.length === 0) {
-        setErr('Add at least one item');
-        return;
-      }
-    } else if (type === 'checklist') {
-      config = {
-        items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean),
-        minRequired: Number(minRequired),
-        sp: Number(checklistSp),
-      };
-    } else if (type === 'peerEndorsement') {
-      config = {
-        items: itemsText.split('\n').map((s) => s.trim()).filter(Boolean),
-        spPerValidEndorsement: Number(endorse.sp),
-        cooldownMinutes: Number(endorse.cooldownMinutes),
-        maxEndorsementsPerMentor: Number(endorse.perMentor),
-        maxMentorsPerItem: Number(endorse.mentorsPerItem),
-      };
->>>>>>> origin/main
     }
     try {
       const d = await api(`/courses/${courseId}/activities`, { method: 'POST', body: { type, title: title.trim(), config } });
@@ -392,43 +353,15 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                 )}
               </>
             )}
-)}
-            <button className="primary text-sm px-4 py-2">Create</button>
-          ) : (
-            <>
-              {type === 'checklist' && (
-                <>
-                  <label className="text-sm text-slate-500 flex items-center gap-1">
-                    min items
-                    <input type="number" min="1" value={minRequired} onChange={(e) => setMinRequired(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
-                  </label>
-                  <label className="text-sm text-slate-500 flex items-center gap-1">
-                    SP
-                    <input type="number" min="1" value={checklistSp} onChange={(e) => setChecklistSp(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
-                  </label>
-                </>
-              )}
-              {type === 'peerEndorsement' &&
-                [
-                  ['SP each', 'sp', 0],
-                  ['cooldown min', 'cooldownMinutes', 0],
-                  ['max/mentor', 'perMentor', 1],
-                  ['mentors/topic', 'mentorsPerItem', 1],
-                ].map(([label, key, min]) => (
-                  <label key={key} className="text-sm text-slate-500 flex items-center gap-1">
-                    {label}
-                    <input
-                      type="number"
-=======
             {type === 'checklist' && (
               <>
                 <label className="text-sm text-slate-500 flex items-center gap-1">
                   min items
-                  <input type="number" min="1" value={minRequired} onChange={(e) => setMinRequired(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
+                  <input type="number" min="1" value={minRequired} onChange={(e) => setMinRequired(e.target.value)} className="w-16 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-slate-900 px-2 py-2 text-sm" />
                 </label>
                 <label className="text-sm text-slate-500 flex items-center gap-1">
                   SP
-                  <input type="number" min="1" value={checklistSp} onChange={(e) => setChecklistSp(e.target.value)} className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm" />
+                  <input type="number" min="1" value={checklistSp} onChange={(e) => setChecklistSp(e.target.value)} className="w-16 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-slate-900 px-2 py-2 text-sm" />
                 </label>
               </>
             )}
@@ -446,12 +379,10 @@ export default function TeacherActivities({ courseId, students, enabledModules }
                     min={min}
                     value={endorse[key]}
                     onChange={(e) => setEndorse((c) => ({ ...c, [key]: e.target.value }))}
-                    className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-2 text-sm"
+                    className="w-16 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-slate-900 px-2 py-2 text-sm"
                   />
                 </label>
               ))}
-              <button className="rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm px-4 py-2">Create</button>
->>>>>>> origin/main
           </div>
           {type === 'exitTicket' && (
             <div className="rounded-lg border border-[var(--line)] p-3 space-y-2">
@@ -527,6 +458,9 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
             />
           )}
+          <div className="flex gap-2 items-center">
+            <button className="primary text-sm px-4 py-2">Create</button>
+          </div>
         </form>
       )}
       {err && <p className="text-sm text-error mt-2">{err}</p>}
@@ -560,12 +494,11 @@ export default function TeacherActivities({ courseId, students, enabledModules }
               )}
               {open && a.type === 'exitTicket' && <TeacherExitTicketPanel courseId={courseId} activity={a} onChange={load} />}
               {open && a.type === 'generic' && <TeacherGenericPanel courseId={courseId} activity={a} onChange={load} />}
-{open && a.type === 'checklist' && <TeacherChecklistPanel courseId={courseId} activity={a} />}
+              {open && a.type === 'checklist' && <TeacherChecklistPanel courseId={courseId} activity={a} />}
               {open && a.type === 'peerEndorsement' && (
                 <TeacherEndorsementPanel courseId={courseId} activity={a} students={students} />
-              ))}
+              )}
               {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
->>>>>>> origin/main
             </div>
           );
         })}
