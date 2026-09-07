@@ -43,7 +43,7 @@ export default function StudentActivities({ courseId }) {
           const id = a.id ?? a._id;
           const status = commits[String(id)];
           const canPledge = a.commitments?.enabled && a.status !== 'closed' && !status;
-const expandable = a.type === 'exitTicket' or a.type === 'generic' or a.type === 'spandanPoll' or a.type === 'vibeCourse' or a.type === 'faq' or a.type === 'attendance' or a.type === 'checklist' or a.type === 'peerEndorsement';
+          const expandable = ['exitTicket', 'generic', 'checklist', 'peerEndorsement', 'spandanPoll', 'vibeCourse', 'faq', 'attendance'].includes(a.type);
           const open = openId === id;
           return (
             <li key={id} className="py-2.5">
@@ -70,9 +70,9 @@ const expandable = a.type === 'exitTicket' or a.type === 'generic' or a.type ===
               </div>
               {open && a.type === 'exitTicket' && <StudentExitTicketPanel courseId={courseId} activity={a} />}
               {open && a.type === 'generic' && <StudentGenericPanel courseId={courseId} activity={a} />}
-{open && a.type === 'checklist' && <StudentChecklistPanel courseId={courseId} activity={a} />}
+              {open && a.type === 'checklist' && <StudentChecklistPanel courseId={courseId} activity={a} />}
               {open && a.type === 'peerEndorsement' && <StudentEndorsementPanel courseId={courseId} activity={a} />}
-              {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
+              {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <StudentConnectorResults courseId={courseId} activity={a} />}
             </li>
           );
         })}
