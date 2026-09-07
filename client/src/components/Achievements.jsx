@@ -30,6 +30,7 @@ function CategoryCard({ cat }) {
   const earned = cat.items.filter((i) => i.earned);
   const locked = cat.items.filter((i) => !i.earned);
   const isChampion = cat.key.startsWith('champion:');
+  const isStreak = cat.key === 'streak';
 
   return (
     <div className="ach-category">
@@ -39,7 +40,7 @@ function CategoryCard({ cat }) {
           <h3>{cat.label}</h3>
           <span className="muted text-xs">{earned.length}/{cat.items.length} earned</span>
         </div>
-        {isChampion && <span className="ach-caret">{open ? '▾' : '▸'}</span>}
+        {isChampion && <span className="ach-caret">{open ? '�-_' : '�-,'}</span>}
       </button>
 
       <div className="ach-grid">
@@ -53,8 +54,13 @@ function CategoryCard({ cat }) {
             </div>
           </div>
         ))}
+        {isStreak && earned.length > 0 && (
+          <div className="ach-streak">
+            <div className="ach-streak-label">Streak</div>
+            <div className="ach-streak-value">{earned.length >= 7 ? '7-Day Streak earned!' : `${earned.length} days`}</div>
+          </div>
+        )}
       </div>
-
       {locked.length > 0 && (
         <details open={!!open}>
           <summary className="ach-locked-toggle muted text-xs">

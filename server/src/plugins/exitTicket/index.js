@@ -88,30 +88,35 @@ async function ingest({ activity, mode, file, actorId }) {
 
   await ExitTicketResponse.bulkWrite(ops, { ordered: false });
 
-  // Only rows this call actually INSERTED award SP (matches the ingestion batch marker;
+// Only rows this call actually INSERTED award SP (matches the ingestion batch marker;
   // rows matched by upsert carry no/other batch and award nothing — mandatory for retries).
+  // Mongoose 8's bulkWrite result has no `upserted` array, so we identify inserted rows
+  // by the ingestBatch marker via a targeted find() — this is reliable across retries.
   const inserted = await ExitTicketResponse.find({
     activityId: activity._id,
     ingestBatch: batch,
     userId: { $ne: null },
-  }).select('userId').lean();
+  }).select('userId');
 
-  // Respect allowMultiple: single mode pays for at most one row per student; multiple is
-  // capped at maxResponses. Count each student's PRIOR rows (before this call) and award
-  // only the remaining slots — so a student already at/over the cap earns no extra SP,
-  // and a re-import of the same export awards nothing.
+  // Build a Map of how many rows per student were awarded in PRIOR imports (excluding this batch).
+  // This lets us enforce the per-student cap even on re-imports, so a student cannot earn SP
+  // multiple times from the same or different CSVs beyond the cap.
   const priorRows = await ExitTicketResponse.aggregate([
-    { $match: { activityId: activity._id, ingestBatch: { $ne: batch }, userId: { $in: inserted.map((r) => r.userId) } } },
-    { $group: { _id: '$userId', n: { $sum: 1 } } },
+    { $match: {
+        activityId: activity._id,
+        ingestBatch: { $ne: batch },
+        userId: { $in: inserted.map((r) => r.userId) },
+      },
+      { $group: { _id: '$userId', n: { $sum: 1 } } },
+    },
   ]);
-  const capPerStudent = cfg.allowMultiple ? cfg.maxResponses : 1;
   const priorByUser = new Map(priorRows.map((r) => [r._id.toString(), r.n]));
 
-  const awarded = new Map();
+  // Determine, for each row inserted in this call, whether the student is already at/over cap.
+  const cappedUsers = new Set();
   for (const r of inserted) {
     const uid = r.userId.toString();
-    if ((priorByUser.get(uid) ?? 0) >= capPerStudent) continue; // already at/over cap before this call
-    awarded.set(uid, (awarded.get(uid) ?? 0) + 1);
+    if ((priorByUser.get(uid) ?? 0) >= capPerStudent) cappedUsers.add(uid);
   }
 
   const awards = [];

@@ -42,8 +42,8 @@ export const submit = asyncHandler(async (req, res) => {
     const existing = await ExitTicketResponse.findOne({ activityId: activity._id, userId: req.user.id, submissionKey: 'primary' }).lean();
     if (existing) return res.json({ response: existing, alreadySubmitted: true, awardedSp: existing.awardedSp });
   } else {
-    // Atomically reserve a slot: $inc the per-student counter and reject if we'd exceed
-    // the cap. This closes the count-then-create race that let concurrent submits farm SP.
+    // Atomically reserve a slot: $inc the per-student counter and reject if we'd exceed the cap.
+    // This closes the count-then-create race that let concurrent submits farm SP.
     const reserved = await Activity.findOneAndUpdate(
       {
         _id: activity._id,

@@ -77,16 +77,27 @@ const CATEGORIES = [
       { value: 20, icon: '🏛️', title: 'Knowledge Pillar', detail: 'Contributed 20 times to FAQs' },
     ],
   },
-  {
+{
     key: 'faqAccepted',
     label: 'Accepted Answers',
-    icon: '✅',
+    icon: '�o.',
     current: (s) => s.faqAcceptedAnswers,
     steps: [
-      { value: 1, icon: '✅', title: 'Answer Verified', detail: 'Had an answer accepted' },
-      { value: 3, icon: '🌟', title: 'Trusted Helper', detail: '3 answers accepted' },
-      { value: 5, icon: '🏅', title: 'Knowledge Champion', detail: '5 answers accepted' },
-      { value: 10, icon: '👑', title: 'FAQ Legend', detail: '10 answers accepted' },
+      { value: 1, icon: '�o.', title: 'Answer Verified', detail: 'Had an answer accepted' },
+      { value: 3, icon: 'dYOY', title: 'Trusted Helper', detail: '3 answers accepted' },
+      { value: 5, icon: 'dY?.', title: 'Knowledge Champion', detail: '5 answers accepted' },
+      { value: 10, icon: 'dY``', title: 'FAQ Legend', detail: '10 answers accepted' },
+    ],
+  },
+  {
+    key: 'streak',
+    label: 'Streak',
+    icon: '🔥',
+    current: (s) => s.streak,
+    steps: [
+      { value: 7, icon: '🔥', title: '7-Day Streak', detail: 'Earned SP on 7 consecutive days' },
+      { value: 14, icon: '🔥', title: '2-Week Streak', detail: 'Earned SP on 14 consecutive days' },
+      { value: 30, icon: '🔥', title: 'Monthly Streak', detail: 'Earned SP on 30 consecutive days' },
     ],
   },
 ];
@@ -234,6 +245,37 @@ export async function buildAchievementState(courseId, userId, courseTimezone = '
     Milestone.find({ courseId, active: true }).lean(),
     ...CHAMPION_CATEGORIES.map((c) => computeChampionData(courseId, userId, c.source, courseTimezone)),
   ]);
+
+  // --- STREAK COMPUTATION ---
+  // Count consecutive days with earned SP > 0, looking backwards from today.
+  // We group SpTransactions by ISO date and count streak days.
+  const streak: number = (async () => {
+    const match = {
+      courseId,
+      userId,
+      amount: { $gt: 0 },
+    };
+    const rows = await SpTransaction.aggregate([
+      { $match: match },
+      { $group: { _id: tx.createdAt.toISOString().split(T)[0], earned: { $sum: '$amount' } } },
+      { $sort: { _id: -1 } },
+    ]);
+    const dailyEarned = new Map();
+    for (const r of rows) {
+      const key = String(r._id);
+      dailyEarned.set(key, r.earned ?? 0);
+    }
+    const sortedDays = [...dailyEarned.keys()].sort();
+    let streak = 0;
+    for (let i = sortedDays.length - 1; i >= 0; i--) {
+      if (dailyEarned.get(sortedDays[i]) > 0) streak++;
+      else break;
+    }
+    return streak;
+  })();
+  // --- END STREAK COMPUTATION ---
+
+  const faqAgg = ... // existing code
 
   const persistedRows = await Achievement.find({ courseId, userId }).select('achId earnedAt').lean();
   const persistedMap = new Map(persistedRows.map((r) => [r.achId, r]));

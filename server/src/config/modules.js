@@ -12,6 +12,7 @@ export const MODULE_CATALOG = [
   { key: 'faq', name: 'FAQ Contributions', category: 'connector', emoji: '❓', status: 'available', needsConnector: true, description: 'Sync community contributions from the Yaksha FAQ Portal; SP for posts, answers, and accepted answers.' },
   { key: 'leaderboards', name: 'Leaderboards & Leagues', category: 'feature', emoji: '🏆', status: 'available', needsConnector: false, description: 'Weekly reset boards, a 5-tier league ladder, monthly seasons.' },
   { key: 'achievements', name: 'Achievements', category: 'feature', emoji: '🏆', status: 'available', needsConnector: false, description: 'Milestone-based achievement cards students earn automatically.' },
+  { key: 'journey', name: 'Journey', category: 'feature', emoji: '📈', status: 'available', needsConnector: false, description: 'Weekly SP curve, milestones & streak' },
   { key: 'goals', name: 'Goals & Commitments', category: 'feature', emoji: '🎯', status: 'available', needsConnector: false, description: 'Student-set goals + teacher-enabled activity commitments.' },
   { key: 'spBank', name: 'SP Bank', category: 'feature', emoji: '🏦', status: 'available', needsConnector: false, description: 'A read-only statement of a student\u2019s own SP ledger — balance, transaction history, and per-source subtotals.' },
   // Planned modules — visible in the bucket as "coming soon" (not selectable).

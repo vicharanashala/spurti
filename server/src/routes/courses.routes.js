@@ -7,6 +7,7 @@ import activityRoutes from './activities.routes.js';
 import goalRoutes from './goals.routes.js';
 import commitmentRoutes from './commitments.routes.js';
 import leaderboardRoutes from './leaderboards.routes.js';
+import journeyRoutes from './journey.routes.js';
 
 import connectorRoutes from './connectors.routes.js';
 import courseIntegrationRoutes from './courseIntegration.routes.js';
@@ -64,6 +65,7 @@ router.use('/:courseId/activities', activityRoutes);
 router.use('/:courseId/goals', goalRoutes);
 router.use('/:courseId/commitments', commitmentRoutes);
 router.use('/:courseId/leaderboards', leaderboardRoutes);
+  router.use('/:courseId/journey', journeyRoutes);
 // Achievement milestones + shareable cards.
 router.use('/:courseId/achievements', achievementRoutes);
 // Teacher-defined milestone rules.
@@ -74,3 +76,4 @@ router.use('/:courseId/connectors', connectorRoutes);
 router.use('/:courseId/integration', courseIntegrationRoutes);
 
 export default router;
+
