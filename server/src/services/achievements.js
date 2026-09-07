@@ -7,6 +7,7 @@ import { Milestone } from '../models/Milestone.js';
 import { SpTransaction } from '../models/SpTransaction.js';
 import { spLevel } from '../utils/spLevel.js';
 import { weekWindow } from '../utils/timeWindows.js';
+import { emitBadgeEarned } from '../realtime/io.js';
 import mongoose from 'mongoose';
 
 // ---------------------------------------------------------------------------
@@ -397,4 +398,80 @@ export async function buildAchievementState(courseId, userId, courseTimezone = '
       total: totalCount,
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Lightweight badge evaluator called after ledger events (postTransaction /
+// awardMany). Only checks the "small rule set": first SP, streak, level
+// milestones, and top-3 weekly. Emits socket toasts for newly earned badges.
+// ---------------------------------------------------------------------------
+export async function evaluateNewBadges(courseId, userId, courseTimezone = 'Asia/Kolkata') {
+  const [membership, persistedRows, stats] = await Promise.all([
+    Membership.findOne({ courseId, userId, status: 'active' }).select('highestSpEver').lean(),
+    Achievement.find({ courseId, userId }).select('achId').lean(),
+    gatherStats(courseId, userId),
+  ]);
+
+  const persisted = new Set(persistedRows.map((r) => r.achId));
+  const newBadges = [];
+
+  // Helper: if this achId is new, record it.
+  function check(achId, icon, title, detail) {
+    if (persisted.has(achId)) return;
+    persisted.add(achId);
+    newBadges.push({ achId, icon, title, detail });
+  }
+
+  // 1. First SP (any positive balance)
+  const highestSp = membership?.highestSpEver ?? 0;
+  if (highestSp > 0) {
+    check('sp:100', '🥉', 'SP Starter', 'Earned your first SP');
+  }
+
+  // 2. Level milestones
+  for (const step of [5, 10, 15, 20, 25]) {
+    if (stats.level >= step) {
+      check(`level:${step}`, '🏅', `Level ${step}`, `Reached Level ${step}`);
+    }
+  }
+
+  // 3. Streak milestones
+  for (const step of [7, 14, 30]) {
+    if (stats.streak >= step) {
+      check(`streak:${step}`, '🔥', `${step}-Day Streak`, `Earned SP on ${step} consecutive days`);
+    }
+  }
+
+  // 4. Top-3 weekly (champion crowns — only rank 1 currently, extend to top-3)
+  const win = weekWindow(new Date(), courseTimezone);
+  const weeklyRows = await SpTransaction.aggregate([
+    { $match: { courseId: new mongoose.Types.ObjectId(courseId), createdAt: { $gte: win.start, $lt: win.end }, amount: { $gt: 0 } } },
+    { $group: { _id: '$userId', total: { $sum: '$amount' } } },
+    { $sort: { total: -1, _id: 1 } },
+  ]);
+  const uid = String(userId);
+  const rank = weeklyRows.findIndex((r) => r._id.toString() === uid) + 1;
+  if (rank >= 1 && rank <= 3) {
+    check(`champion:sp:weekly`, '👑', 'Weekly Champion', `Ranked #${rank} this week`);
+  }
+
+  // Persist newly earned badges and emit toasts.
+  if (newBadges.length) {
+    const ops = newBadges.map((b) => ({
+      updateOne: {
+        filter: { courseId, userId, achId: b.achId },
+        update: {
+          $setOnInsert: { courseId, userId, achId: b.achId, icon: b.icon, title: b.title, detail: b.detail, period: 'All-time', periodKey: 'all', earnedAt: new Date() },
+        },
+        upsert: true,
+      },
+    }));
+    await Achievement.bulkWrite(ops, { ordered: false }).catch(() => {});
+
+    for (const badge of newBadges) {
+      emitBadgeEarned({ courseId, userId, badge });
+    }
+  }
+
+  return newBadges;
 }

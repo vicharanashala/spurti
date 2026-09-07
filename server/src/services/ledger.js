@@ -4,6 +4,7 @@ import { Membership } from '../models/Membership.js';
 import { ApiError } from '../utils/ApiError.js';
 import { spLevel } from '../utils/spLevel.js';
 import { emitSpChanged, emitSpAwarded } from '../realtime/io.js';
+import { evaluateNewBadges } from './achievements.js';
 
 /**
  * Post one SP transaction and keep the cached balance correct — the single choke point
@@ -107,6 +108,8 @@ export async function postTransaction({
     });
     if (amount > 0) {
       emitSpAwarded({ courseId, userId, amount, reason, source, type });
+      // Evaluate achievements and emit badge:earned toasts (fire-and-forget).
+      evaluateNewBadges(courseId, userId).catch(() => {});
     }
 
     return { transaction: tx.toJSON(), applied: true, balance: balanceAfter };
@@ -186,6 +189,10 @@ export async function awardMany({ courseId, activityId, type, source, reason = '
       reason, source, type,
       userId: null,
     });
+    // Evaluate achievements for each awarded student (fire-and-forget).
+    for (const tx of txDocs) {
+      evaluateNewBadges(courseId, tx.userId).catch(() => {});
+    }
   }
 
   return { count: txDocs.length, totalSp: txDocs.reduce((s, t) => s + t.amount, 0) };

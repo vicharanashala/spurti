@@ -11,7 +11,7 @@ const STATUS_STYLE = {
 export default function StudentGoals({ courseId }) {
   const [goals, setGoals] = useState(null);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ type: 'reachSp', title: '', target: '' });
+  const [form, setForm] = useState({ type: 'reachSp', title: '', target: '', deadline: '' });
   const [err, setErr] = useState(null);
 
   const load = useCallback(() => {
@@ -26,9 +26,9 @@ export default function StudentGoals({ courseId }) {
     try {
       await api(`/courses/${courseId}/goals`, {
         method: 'POST',
-        body: { type: form.type, title: form.title.trim(), target: Number(form.target) },
+        body: { type: form.type, title: form.title.trim(), target: Number(form.target), ...(form.deadline ? { deadline: form.deadline } : {}) },
       });
-      setForm({ type: 'reachSp', title: '', target: '' });
+      setForm({ type: 'reachSp', title: '', target: '', deadline: '' });
       setOpen(false);
       load();
     } catch (e2) {
@@ -76,6 +76,14 @@ export default function StudentGoals({ courseId }) {
             placeholder="target"
             className="w-24 rounded-lg px-2 py-2 text-sm"
           />
+          <input
+            type="date"
+            value={form.deadline}
+            onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))}
+            placeholder="deadline (optional)"
+            className="w-36 rounded-lg px-2 py-2 text-sm"
+            title="Deadline (optional)"
+          />
           <button className="primary btn-sm">Set</button>
         </form>
       )}
@@ -94,6 +102,7 @@ export default function StudentGoals({ courseId }) {
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-slate-400 muted">{TYPE_LABEL[g.type]}</span>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[g.status]}`}>{g.status}</span>
+                  {g.deadline && <span className="text-xs text-slate-400 muted">due {new Date(g.deadline).toLocaleDateString()}</span>}
                   {g.status === 'active' && (
                     <button onClick={() => abandon(g._id ?? g.id)} className="text-xs text-error hover:underline">
                       drop

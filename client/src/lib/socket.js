@@ -82,6 +82,12 @@ export function onNotification(cb) {
   return () => s?.off('notification', cb);
 }
 
+export function onBadgeEarned(cb) {
+  const s = getSocket();
+  if (s) s.on('badge:earned', cb);
+  return () => s?.off('badge:earned', cb);
+}
+
 export function getSocket() {
   return socket;
 }
