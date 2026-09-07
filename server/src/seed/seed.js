@@ -50,7 +50,7 @@ async function run() {
     console.log('  [exists]  course  Demo Course');
   }
   // Newer modules aren't in old defaults — enable them on the demo course (idempotent).
-  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: { $each: ['exitTicket', 'generic', 'achievements', 'spandan', 'vibe', 'faq', 'spBank', 'journey'] } } });
+  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: { $each: ['exitTicket', 'generic', 'achievements', 'spandan', 'vibe', 'faq', 'spBank, journey'] } } });
   // Rename rewards → achievements in existing courses.
   await Course.updateMany({ enabledModules: 'rewards' }, { $pull: { enabledModules: 'rewards' } });
   await Course.updateMany({ enabledModules: { $ne: 'achievements' } }, { $addToSet: { enabledModules: 'achievements' } });
