@@ -29,7 +29,7 @@ export default function JourneyStudent({ courseId }) {
   const load = useCallback(() => {
     api(`/courses/${courseId}/journey/mine`).then((d) => {
       setJourney(d.journey);
-      setStreak(d.streak ?? 0);
+      setStreak(d.journey?.streak ?? 0);
     }).catch(() => setJourney(null));
   }, [courseId]);
   useEffect(load, [load]);

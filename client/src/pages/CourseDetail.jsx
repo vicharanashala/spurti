@@ -9,6 +9,8 @@ import StudentGoals from '../components/StudentGoals.jsx';
 import Leaderboards from '../components/Leaderboards.jsx';
 import Achievements from '../components/Achievements.jsx';
 import SpBank from '../components/SpBank.jsx';
+import JourneyStudent from '../components/JourneyStudent.jsx';
+import TeacherMilestones from '../components/TeacherMilestones.jsx';
 import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
 import FaqConnector from '../components/FaqConnector.jsx';
@@ -261,6 +263,7 @@ export default function CourseDetail() {
       if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
+      if (hasModule('goals')) tabs.push({ key: 'milestones', label: 'Milestones' });
       tabs.push({ key: 'settings', label: 'Settings' });
       tabs.push({ key: 'integration', label: 'Integration' });
       tabs.push({ key: 'lti', label: 'LMS' });
@@ -270,6 +273,7 @@ export default function CourseDetail() {
       if (activityModules.length || connectorModules.length) tabs.push({ key: 'activities', label: 'Activities' });
       if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
+      if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
       if (hasModule('spBank')) tabs.push({ key: 'spBank', label: 'SP Bank' });
     }
   }
@@ -328,6 +332,7 @@ export default function CourseDetail() {
               {tab === 'settings' && isTeacher && <ModuleSettings courseId={courseId} course={data.course} onSaved={loadCourse} />}
               {tab === 'integration' && isTeacher && <CourseIntegration courseId={courseId} />}
               {tab === 'lti' && isTeacher && <CourseLti courseId={courseId} />}
+              {tab === 'milestones' && isTeacher && <TeacherMilestones courseId={courseId} />}
 
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">
@@ -340,6 +345,7 @@ export default function CourseDetail() {
               {tab === 'leaderboards' && <Leaderboards courseId={courseId} role={data.myRole} />}
               {tab === 'achievements' && <Achievements courseId={courseId} role={data.myRole} />}
               {tab === 'spBank' && !isTeacher && <SpBank courseId={courseId} />}
+              {tab === 'journey' && <JourneyStudent courseId={courseId} />}
             </div>
           </>
         )}

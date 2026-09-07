@@ -201,6 +201,13 @@ export function emitCourseActivity({ courseId, event, payload }) {
   });
 }
 
+/** Badge earned — personal toast to the student who earned it. */
+export function emitBadgeEarned({ courseId, userId, badge }) {
+  safe(() => {
+    io.to(`user:${userId}`).emit('badge:earned', { courseId, badge, ts: Date.now() });
+  });
+}
+
 // ---- Diagnostics ----
 
 export function realtimeStats() {

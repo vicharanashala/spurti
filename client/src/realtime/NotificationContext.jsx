@@ -1,23 +1,36 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { getSocket, onNotification } from '../lib/socket.js';
+import { getSocket, onNotification, onBadgeEarned } from '../lib/socket.js';
 
 const NotificationContext = createContext(null);
-
-let globalNotifyCb = null;
 
 export function NotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
-    globalNotifyCb = (payload) => {
+    const onNotify = (payload) => {
       setNotifications((prev) => [...prev, { ...payload, id: Date.now() + Math.random() }]);
     };
+    const onBadge = (payload) => {
+      setNotifications((prev) => [
+        ...prev,
+        {
+          id: Date.now() + Math.random(),
+          kind: 'badge:earned',
+          title: payload.badge?.title ?? 'Badge Earned',
+          body: payload.badge?.detail ?? 'You earned a new badge!',
+          data: { courseId: payload.courseId, achId: payload.badge?.achId, icon: payload.badge?.icon },
+          ts: payload.ts,
+        },
+      ]);
+    };
 
-    onNotification(globalNotifyCb);
+    onNotification(onNotify);
+    onBadgeEarned(onBadge);
 
     return () => {
-      getSocket()?.off('notification', globalNotifyCb);
-      globalNotifyCb = null;
+      const s = getSocket();
+      s?.off('notification', onNotify);
+      s?.off('badge:earned', onBadge);
     };
   }, []);
 
