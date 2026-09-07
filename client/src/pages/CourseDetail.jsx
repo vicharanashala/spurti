@@ -256,6 +256,8 @@ export default function CourseDetail() {
     const connectorModules = enabledByCategory('connector');
     if (isTeacher) {
       tabs.push({ key: 'members', label: 'Members' });
+if (isTeacher) {
+      tabs.push({ key: 'members', label: 'Members' });
       if (activityModules.length) tabs.push({ key: 'activities', label: 'Activities' });
       if (connectorModules.length) tabs.push({ key: 'connectors', label: 'Connectors' });
       if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
@@ -271,6 +273,11 @@ export default function CourseDetail() {
       if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       if (hasModule('spBank')) tabs.push({ key: 'spBank', label: 'SP Bank' });
+      if (has('attendance') || has('exitTicket') || has('generic') || has('checklist') || has('peerEndorsement')) tabs.push({ key: 'activities', label: 'Activities' });
+      if (has('spandan') || has('vibe')) tabs.push({ key: 'connectors', label: 'Connectors' });
+      if (has('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
+      if (has('rewards')) tabs.push({ key: 'rewards', label: 'Rewards' });
+>>>>>>> origin/main
     }
   }
   useEffect(() => {

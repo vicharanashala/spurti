@@ -1,5 +1,7 @@
 import { ApiError } from '../utils/ApiError.js';
 import attendancePlugin from './attendance/index.js';
+import checklistPlugin from './checklist/index.js';
+import peerEndorsementPlugin from './peerEndorsement/index.js';
 import spandanPollPlugin from './spandanPoll/index.js';
 import vibeCoursePlugin from './vibeCourse/index.js';
 import exitTicketPlugin from './exitTicket/index.js';
@@ -11,6 +13,8 @@ import faqPlugin from './faq/index.js';
 // register it here — the generic activity controller and routes need no changes.
 const registry = new Map([
   [attendancePlugin.type, attendancePlugin],
+  [checklistPlugin.type, checklistPlugin],
+  [peerEndorsementPlugin.type, peerEndorsementPlugin],
   [spandanPollPlugin.type, spandanPollPlugin],
   [vibeCoursePlugin.type, vibeCoursePlugin],
   [exitTicketPlugin.type, exitTicketPlugin],
