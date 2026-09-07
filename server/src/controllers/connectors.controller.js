@@ -3,9 +3,10 @@ import { ApiError } from '../utils/ApiError.js';
 import { Connector } from '../models/Connector.js';
 import { syncSpandan } from '../services/spandan.js';
 import { syncVibe } from '../services/vibe.js';
+import { syncFaq } from '../services/faq.js';
 
-const SYNCERS = { spandan: syncSpandan, vibe: syncVibe };
-const SECRET_KEYS = ['researchKey', 'token', 'apiKey'];
+const SYNCERS = { spandan: syncSpandan, vibe: syncVibe, faq: syncFaq };
+const SECRET_KEYS = ['researchKey', 'token', 'apiKey', 'apiToken'];
 
 // Never return secrets; expose only whether they're set.
 function mask(connector) {

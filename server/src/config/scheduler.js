@@ -30,7 +30,12 @@ async function tick() {
       set['leagueState.lastSeasonKey'] = season.key;
     } else if (state.lastSeasonKey !== season.key) {
       try {
-        await runSeasonEnd(course, { start: new Date(season.start.getTime() - 1), end: season.start, key: state.lastSeasonKey });
+        // Reward the just-ended season: its window runs from the previous month's start up to
+        // this month's start (the first hour after local month rollover), keyed by the recorded
+        // previous season key for idempotency. Passing the whole window — not a 1ms slice — so
+        // the top performers of the ended season are actually scored.
+        const prevSeason = seasonWindow(new Date(season.start.getTime() - 1), course.timezone);
+        await runSeasonEnd(course, { start: prevSeason.start, end: season.start, key: state.lastSeasonKey });
       } catch (e) {
         console.error('[scheduler] season end failed', course._id, e.message);
       }

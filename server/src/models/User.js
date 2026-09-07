@@ -12,9 +12,31 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, default: 'student', index: true },
     isActive: { type: Boolean, default: true },
+    // Federated identities from LTI 1.3 launches. Multiple platforms per user supported;
+    // stable identity on a platform is (issuer, subject). The first LTI launch seeds
+    // this; subsequent launches upsert by (issuer, subject).
+    lti: {
+      type: [
+        new mongoose.Schema(
+          {
+            issuer: { type: String, required: true },
+            subject: { type: String, required: true },
+            platformUserId: { type: String },
+            firstLaunchAt: { type: Date, default: Date.now },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
   },
   { timestamps: true }
 );
+
+// Find a user by federated identity (issuer + subject), excluding soft-deleted accounts.
+userSchema.statics.findByLtiIdentity = function findByLtiIdentity(issuer, subject) {
+  return this.findOne({ 'lti.issuer': issuer, 'lti.subject': subject, isActive: true });
+};
 
 // Never leak the hash when a user document is serialised.
 userSchema.set('toJSON', {

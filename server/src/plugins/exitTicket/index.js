@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 import { Membership } from '../../models/Membership.js';
@@ -45,8 +45,9 @@ function rowKey(row) {
 /**
  * Import a Google Form "responses" CSV and award SP for the rows that are new. Rows are
  * matched to students by email; each row is stored once (keyed by content hash) and the
- * award is per NEW row, capped at config.maxResponses per student — so a re-import of the
- * same export posts nothing, and students who exceed the cap earn no extra SP.
+ * award is per NEW row. A per-call `ingestBatch` marker lets us reliably identify exactly
+ * which rows THIS call inserted (Mongoose 8's bulkWrite result has no `upserted` array),
+ * so re-importing the same export awards nothing and no SP is lost or double-paid.
  */
 async function ingest({ activity, mode, file, actorId }) {
   if (mode !== 'csv') throw ApiError.badRequest('Exit tickets accept only Google Form CSV import (mode: csv)');
@@ -64,9 +65,8 @@ async function ingest({ activity, mode, file, actorId }) {
   const byEmail = new Map(people.map((p) => [p.email.toLowerCase(), p]));
 
   // Record each row once (idempotent by content hash), resolving the student by email.
-  // Keep a parallel array so we can map bulkWrite upsert indices back to students.
+  const batch = randomUUID();
   const ops = [];
-  const opUser = [];
   const unmatched = [];
   for (const row of rows) {
     const email = String(row[emailKey] ?? '').toLowerCase().trim();
@@ -75,28 +75,55 @@ async function ingest({ activity, mode, file, actorId }) {
       unmatched.push(email);
       continue;
     }
-    opUser.push(entry.userId);
     ops.push({
       updateOne: {
         filter: { activityId: activity._id, submissionKey: rowKey(row) },
         update: {
-          $setOnInsert: { courseId: activity.courseId, userId: entry.userId, answers: row, submittedAt: new Date(), awardedSp: cfg.spPerTicket },
+          $setOnInsert: { courseId: activity.courseId, userId: entry.userId, answers: row, submittedAt: new Date(), awardedSp: cfg.spPerTicket, ingestBatch: batch },
         },
         upsert: true,
       },
     });
   }
 
-  const result = await ExitTicketResponse.bulkWrite(ops, { ordered: false });
+  await ExitTicketResponse.bulkWrite(ops, { ordered: false });
 
-  // Only NEW rows award; cap the per-student award at maxResponses.
-  const perStudent = new Map();
-  for (const u of result.upserted) {
-    const uid = opUser[u.index].toString();
-    perStudent.set(uid, (perStudent.get(uid) ?? 0) + 1);
+// Only rows this call actually INSERTED award SP (matches the ingestion batch marker;
+  // rows matched by upsert carry no/other batch and award nothing — mandatory for retries).
+  // Mongoose 8's bulkWrite result has no `upserted` array, so we identify inserted rows
+  // by the ingestBatch marker via a targeted find() — this is reliable across retries.
+  const inserted = await ExitTicketResponse.find({
+    activityId: activity._id,
+    ingestBatch: batch,
+    userId: { $ne: null },
+  }).select('userId');
+
+  // Build a Map of how many rows per student were awarded in PRIOR imports (excluding this batch).
+  // This lets us enforce the per-student cap even on re-imports, so a student cannot earn SP
+  // multiple times from the same or different CSVs beyond the cap.
+  const priorRows = await ExitTicketResponse.aggregate([
+    { $match: {
+        activityId: activity._id,
+        ingestBatch: { $ne: batch },
+        userId: { $in: inserted.map((r) => r.userId) },
+      },
+      { $group: { _id: '$userId', n: { $sum: 1 } } },
+    },
+  ]);
+  const priorByUser = new Map(priorRows.map((r) => [r._id.toString(), r.n]));
+
+  // Determine, for each row inserted in this call, whether the student is already at/over cap.
+  const cappedUsers = new Set();
+  for (const r of inserted) {
+    const uid = r.userId.toString();
+    if ((priorByUser.get(uid) ?? 0) >= capPerStudent) cappedUsers.add(uid);
   }
+
   const awards = [];
-  for (const [uid, n] of perStudent) awards.push({ userId: uid, amount: Math.min(n, cfg.maxResponses) * cfg.spPerTicket });
+  for (const [uid, n] of awarded) {
+    const count = Math.min(n, capPerStudent - (priorByUser.get(uid) ?? 0));
+    if (count > 0) awards.push({ userId: uid, amount: count * cfg.spPerTicket });
+  }
 
   const awardResult = await awardMany({
     courseId: activity.courseId, activityId: activity._id, type: 'activity', source: 'exitTicket',
@@ -123,7 +150,7 @@ async function ingest({ activity, mode, file, actorId }) {
 
   return {
     mode,
-    matched: perStudent.size,
+    matched: awarded.size,
     unmatched: [...new Set(unmatched)],
     transactionsPosted: awardResult.count,
     spDeltaApplied: awardResult.totalSp,

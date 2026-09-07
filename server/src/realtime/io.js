@@ -173,15 +173,6 @@ export function emitSpAwarded({ courseId, userId, amount, reason, source, type }
   });
 }
 
-/** Reward redeemed — teacher dashboard stream + the user's own balance update. */
-export function emitRedemption({ courseId, userId, rewardTitle, costSp }) {
-  safe(() => {
-    const payload = { courseId, userId, rewardTitle, costSp, ts: Date.now() };
-    io.to(`course:${courseId}`).emit('reward:redeemed', payload);
-    io.to(`user:${userId}`).emit('reward:redeemed', payload);
-  });
-}
-
 /** Leaderboard weekly reset ran — broadcast promote/relegate summary. */
 export function emitLeaderboardReset({ courseId, promoted, relegated, weekKey }) {
   safe(() => {

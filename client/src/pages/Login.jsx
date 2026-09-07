@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
@@ -10,8 +11,10 @@ const DEMO = [
 
 export default function Login() {
   const { login, register } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'student' });
+  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -24,8 +27,9 @@ export default function Login() {
     try {
       if (mode === 'login') await login(form.email, form.password);
       else await register({ name: form.name, email: form.email, password: form.password, role: form.role });
+      navigate('/');
     } catch (err) {
-      setError(err.details ? `${err.message}` : err.message);
+      setError(err.details ? Object.values(err.details).flat().join(', ') : err.message);
     } finally {
       setBusy(false);
     }
@@ -34,25 +38,25 @@ export default function Login() {
   const fillDemo = (d) => setForm((f) => ({ ...f, email: d.email, password: d.password }));
 
   return (
-    <main className="relative min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 flex items-center justify-center p-6">
-      <div className="absolute top-4 right-4">
+    <main className="relative min-h-screen bg-[var(--bg)] flex items-center justify-center p-6">
+      <div style={{ position: 'absolute', top: 16, right: 16 }}>
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-8">
+      <div className="w-full max-w-md rounded-lg border border-[var(--line)] bg-[var(--panel)] p-8" style={{ boxShadow: '0 18px 60px rgba(23, 32, 51, 0.12)' }}>
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 grid place-items-center text-white font-bold">
+          <div className="h-10 w-10 rounded-lg bg-[#176b87] grid place-items-center text-white font-bold">
             SP
           </div>
           <div>
-            <h1 className="text-xl font-semibold leading-tight">SPEngine</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{mode === 'login' ? 'Sign in' : 'Create account'}</p>
+            <h1 className="text-xl font-bold leading-tight">SPEngine</h1>
+            <p className="text-sm muted">{mode === 'login' ? 'Sign in' : 'Create account'}</p>
           </div>
         </div>
 
         <form onSubmit={submit} className="space-y-3">
           {mode === 'register' && (
             <input
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full focus-ring"
               placeholder="Full name"
               value={form.name}
               onChange={set('name')}
@@ -60,24 +64,47 @@ export default function Login() {
             />
           )}
           <input
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500"
+            className="w-full focus-ring"
             placeholder="Email"
             type="email"
             value={form.email}
             onChange={set('email')}
             required
           />
-          <input
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500"
-            placeholder="Password"
-            type="password"
-            value={form.password}
-            onChange={set('password')}
-            required
-          />
+          <div className="relative">
+            <input
+              className="w-full focus-ring pr-10"
+              placeholder="Password"
+              type={showPass ? 'text' : 'password'}
+              value={form.password}
+              onChange={set('password')}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPass((v) => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded muted hover:text-[var(--text)] transition"
+              tabIndex={-1}
+              aria-label={showPass ? 'Hide password' : 'Show password'}
+            >
+              {showPass ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+            </button>
+          </div>
           {mode === 'register' && (
             <select
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full focus-ring"
               value={form.role}
               onChange={set('role')}
             >
@@ -86,19 +113,19 @@ export default function Login() {
             </select>
           )}
 
-          {error && <p className="text-sm text-rose-500">{error}</p>}
+          {error && <p className="text-sm text-error font-bold">{error}</p>}
 
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-sm font-medium py-2.5 transition"
+            className="primary w-full"
           >
             {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 
         <button
-          className="mt-4 text-sm text-violet-600 dark:text-violet-400 hover:underline"
+          className="secondary w-full mt-3"
           onClick={() => {
             setMode(mode === 'login' ? 'register' : 'login');
             setError(null);
@@ -108,14 +135,14 @@ export default function Login() {
         </button>
 
         {mode === 'login' && (
-          <div className="mt-6 border-t border-slate-200 dark:border-slate-800 pt-4">
-            <p className="text-xs text-slate-400 mb-2">Demo accounts (click to fill):</p>
+          <div className="mt-6 border-t border-[var(--line)] pt-4">
+            <p className="text-xs muted font-bold mb-2 text-center">Demo accounts (click to fill):</p>
             <div className="flex gap-2">
               {DEMO.map((d) => (
                 <button
                   key={d.label}
                   onClick={() => fillDemo(d)}
-                  className="flex-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                  className="secondary flex-1 btn-sm"
                 >
                   {d.label}
                 </button>

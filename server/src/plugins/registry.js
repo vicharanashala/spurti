@@ -6,6 +6,7 @@ import spandanPollPlugin from './spandanPoll/index.js';
 import vibeCoursePlugin from './vibeCourse/index.js';
 import exitTicketPlugin from './exitTicket/index.js';
 import genericPlugin from './generic/index.js';
+import faqPlugin from './faq/index.js';
 
 // The plugin registry. Adding a new activity type = implement the plugin contract
 // ({ type, name, description, kind, ingestModes, configSchema, ingest?, results? }) and
@@ -18,6 +19,7 @@ const registry = new Map([
   [vibeCoursePlugin.type, vibeCoursePlugin],
   [exitTicketPlugin.type, exitTicketPlugin],
   [genericPlugin.type, genericPlugin],
+  [faqPlugin.type, faqPlugin],
 ]);
 
 export function getPlugin(type) {
@@ -27,6 +29,9 @@ export function getPlugin(type) {
 }
 
 export const hasPlugin = (type) => registry.has(type);
+
+// All registered plugin type keys — used by startup migrations to reconcile stored data.
+export const registryKeys = () => [...registry.keys()];
 
 // Public catalog for the teacher's "add activity" UI.
 export function listPlugins() {

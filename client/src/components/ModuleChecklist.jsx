@@ -22,10 +22,10 @@ export default function ModuleChecklist({ value, onChange }) {
             key={m.key}
             className={`flex items-start gap-2 rounded-lg border p-3 transition ${
               comingSoon
-                ? 'opacity-60 cursor-not-allowed border-dashed border-slate-300 dark:border-slate-700'
+                ? 'opacity-60 cursor-not-allowed border-dashed border-[var(--line)]'
                 : on
-                  ? 'cursor-pointer border-violet-400 bg-violet-50 dark:bg-violet-500/10'
-                  : 'cursor-pointer border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                  ? 'cursor-pointer border-[var(--primary)] bg-[var(--bg)]'
+                  : 'cursor-pointer border-[var(--line)] hover:border-[var(--line)]'
             }`}
           >
             <input type="checkbox" checked={on} disabled={comingSoon} onChange={() => toggle(m.key)} className="mt-1" />
@@ -34,18 +34,18 @@ export default function ModuleChecklist({ value, onChange }) {
                 {m.emoji} {m.name}
                 <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full align-middle ${
                   comingSoon
-                    ? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    ? 'bg-[var(--panel)] muted'
+                    : 'bg-[var(--green)]/20 text-success'
                 }`}>
                   {comingSoon ? 'coming soon' : m.category}
                 </span>
                 {m.needsConnector && !comingSoon && (
-                  <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 align-middle">
+                  <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 align-middle">
                     needs connector
                   </span>
                 )}
               </span>
-              <span className="block text-xs text-slate-400">{m.description}</span>
+              <span className="block text-xs muted">{m.description}</span>
             </span>
           </label>
         );

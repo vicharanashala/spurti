@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 
 function QuestionInput({ q, value, onChange }) {
-  const base = 'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm';
+  const base = 'w-full rounded-lg border border-[var(--line)] bg-transparent px-3 py-2 text-sm';
   if (q.type === 'rating') {
     return (
       <div className="flex items-center gap-2">
@@ -13,8 +13,8 @@ function QuestionInput({ q, value, onChange }) {
             onClick={() => onChange(n)}
             className={`w-9 h-9 rounded-full text-sm font-medium border transition ${
               value === n
-                ? 'bg-violet-600 border-violet-600 text-white'
-                : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:border-violet-400'
+                ? 'bg-[var(--primary)] border-[var(--primary)] text-white'
+                : 'border-[var(--line)] text-slate-500 hover:border-[var(--primary)]'
             }`}
           >
             {n}
@@ -33,7 +33,7 @@ function QuestionInput({ q, value, onChange }) {
               name={q.prompt}
               checked={value === opt}
               onChange={() => onChange(opt)}
-              className="accent-violet-600"
+              className="accent-[var(--primary)]"
             />
             {opt}
           </label>
@@ -91,10 +91,10 @@ export default function StudentExitTicketPanel({ courseId, activity }) {
     }
   };
 
-  if (!responses) return <p className="text-sm text-slate-400 mt-2">Loading…</p>;
+  if (!responses) return <p className="text-sm text-slate-400 muted mt-2">Loading…</p>;
   if (activity.status === 'closed') {
     return (
-      <div className="mt-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3 text-sm text-slate-500">
+      <div className="mt-2 rounded-lg border border-[var(--line)] p-3 text-sm text-slate-500">
         This exit ticket is closed. {responses.length > 0 && `You submitted ${responses.length} time(s).`}
       </div>
     );
@@ -104,27 +104,27 @@ export default function StudentExitTicketPanel({ courseId, activity }) {
   const canSubmit = allowMultiple && responses.length >= maxResponses;
 
   return (
-    <div className="mt-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-3">
+    <div className="mt-2 rounded-lg border border-[var(--line)] p-3 space-y-3">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <span className="text-xs px-2 py-0.5 rounded-full text-success">
           +{cfg.spPerTicket ?? 5} SP per ticket
         </span>
         {allowMultiple && (
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-400 muted">
             {responses.length}/{maxResponses} submitted · may submit again
           </span>
         )}
         {!allowMultiple && responses.length > 0 && (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+          <span className="text-xs px-2 py-0.5 rounded-full text-success">
             completed
           </span>
         )}
       </div>
 
       {done ? (
-        <p className="text-sm text-emerald-600 dark:text-emerald-400">You already filled this ticket. Nice work!</p>
+        <p className="text-sm text-success">You already filled this ticket. Nice work!</p>
       ) : canSubmit ? (
-        <p className="text-sm text-slate-500">You have reached the maximum of {maxResponses} submissions for this ticket.</p>
+        <p className="text-sm text-slate-500 muted">You have reached the maximum of {maxResponses} submissions for this ticket.</p>
       ) : (
         <form onSubmit={submit} className="space-y-3">
           {(cfg.questions ?? []).map((q, i) => (
@@ -136,12 +136,12 @@ export default function StudentExitTicketPanel({ courseId, activity }) {
           <div className="flex items-center gap-3">
             <button
               disabled={busy}
-              className="rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-sm px-4 py-2"
+              className="primary disabled:opacity-60 text-sm px-4 py-2"
             >
               {busy ? 'Submitting…' : `Submit ticket${cfg.spPerTicket ? ` (+${cfg.spPerTicket} SP)` : ''}`}
             </button>
-            {msg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{msg}</span>}
-            {err && <span className="text-xs text-rose-500">{err}</span>}
+            {msg && <span className="text-xs text-success">{msg}</span>}
+            {err && <span className="text-xs text-error">{err}</span>}
           </div>
         </form>
       )}

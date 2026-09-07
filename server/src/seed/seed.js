@@ -5,7 +5,7 @@ import { Course } from '../models/Course.js';
 import { Membership } from '../models/Membership.js';
 import { isoWeek } from '../utils/isoWeek.js';
 import { postTransaction } from '../services/ledger.js';
-import { Reward } from '../models/Reward.js';
+
 
 // Idempotent seed: safe to run any number of times. Uses $setOnInsert so re-running
 // never rewrites (or re-hashes) an existing account. Grows with each phase.
@@ -50,10 +50,10 @@ async function run() {
     console.log('  [exists]  course  Demo Course');
   }
   // Newer modules aren't in old defaults — enable them on the demo course (idempotent).
-  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: 'exitTicket' } });
-  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: 'generic' } });
-  // Older modules removed from the catalog — drop them from existing courses.
-  await Course.updateMany({}, { $pull: { enabledModules: 'peerReview' } });
+  await Course.updateOne({ _id: course._id }, { $addToSet: { enabledModules: { $each: ['exitTicket', 'generic', 'achievements', 'spandan', 'vibe', 'faq', 'spBank, journey'] } } });
+  // Rename rewards → achievements in existing courses.
+  await Course.updateMany({ enabledModules: 'rewards' }, { $pull: { enabledModules: 'rewards' } });
+  await Course.updateMany({ enabledModules: { $ne: 'achievements' } }, { $addToSet: { enabledModules: 'achievements' } });
 
   const week = isoWeek(new Date());
   const memberOps = [
@@ -82,22 +82,6 @@ async function run() {
     }),
   ]);
 
-  // Demo reward catalog (idempotent by course+title).
-  const rewardDefs = [
-    { title: 'Custom profile badge', emoji: '🏅', costSp: 150, stock: 10, autoFulfill: true },
-    { title: 'Deadline extension (1 day)', emoji: '📅', costSp: 100, autoFulfill: false },
-  ];
-  await Reward.bulkWrite(
-    rewardDefs.map((r) => ({
-      updateOne: {
-        filter: { courseId: course._id, title: r.title },
-        update: { $setOnInsert: { ...r, courseId: course._id, createdBy: teacher._id } },
-        upsert: true,
-      },
-    })),
-    { ordered: false }
-  );
-
   // Backfill highestSpEver for any legacy memberships that predate the field.
   await Membership.updateMany({}, [
     { $set: { highestSpEver: { $max: [{ $ifNull: ['$highestSpEver', 0] }, '$cachedSpBalance'] } } },
@@ -117,3 +101,4 @@ run().catch(async (err) => {
   await disconnectDb();
   process.exit(1);
 });
+

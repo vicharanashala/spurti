@@ -55,26 +55,26 @@ export default function StudentGenericPanel({ courseId, activity }) {
     }
   };
 
-  if (!completion) return <p className="text-sm text-slate-400 mt-2">Loading…</p>;
+  if (!completion) return <p className="text-sm text-slate-400 muted mt-2">Loading…</p>;
 
   const awarded = !!completion.awarded;
   const count = done.size;
   const locked = activity.status === 'closed';
 
   return (
-    <div className="mt-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-3">
+    <div className="mt-2 rounded-lg border border-[var(--line)] p-3 space-y-3">
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <span className="text-xs px-2 py-0.5 rounded-full text-success">
           {count}/{minimum} items · +{sp} SP at minimum
         </span>
         {awarded && (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+          <span className="text-xs px-2 py-0.5 rounded-full text-success">
             completed · +{completion.awardedSp} SP
           </span>
         )}
       </div>
 
-      {locked && !awarded && <p className="text-sm text-slate-500">This activity is closed.</p>}
+      {locked && !awarded && <p className="text-sm text-slate-500 muted">This activity is closed.</p>}
 
       <form onSubmit={save} className="space-y-2">
         {items.map((it, i) => (
@@ -84,17 +84,17 @@ export default function StudentGenericPanel({ courseId, activity }) {
               checked={done.has(i)}
               onChange={() => !locked && toggle(i)}
               disabled={locked}
-              className="accent-violet-600"
+              className="accent-[var(--primary)]"
             />
-            <span className={done.has(i) ? 'text-emerald-600 dark:text-emerald-400' : ''}>{it}</span>
+            <span className={done.has(i) ? 'text-success' : ''}>{it}</span>
           </label>
         ))}
         <div className="flex items-center gap-3 pt-1">
-          <button disabled={busy || locked} className="rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white text-sm px-4 py-2">
+          <button disabled={busy || locked} className="primary disabled:opacity-60 text-sm px-4 py-2">
             {busy ? 'Saving…' : 'Save progress'}
           </button>
-          {msg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{msg}</span>}
-          {err && <span className="text-xs text-rose-500">{err}</span>}
+          {msg && <span className="text-xs text-success">{msg}</span>}
+          {err && <span className="text-xs text-error">{err}</span>}
         </div>
       </form>
     </div>

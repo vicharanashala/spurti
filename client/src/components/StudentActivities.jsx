@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 import StudentExitTicketPanel from './StudentExitTicketPanel.jsx';
 import StudentGenericPanel from './StudentGenericPanel.jsx';
+import StudentConnectorResults from './StudentConnectorResults.jsx';
 import StudentChecklistPanel from './StudentChecklistPanel.jsx';
 import StudentEndorsementPanel from './StudentEndorsementPanel.jsx';
 
@@ -42,7 +43,7 @@ export default function StudentActivities({ courseId }) {
           const id = a.id ?? a._id;
           const status = commits[String(id)];
           const canPledge = a.commitments?.enabled && a.status !== 'closed' && !status;
-          const expandable = ['exitTicket', 'generic', 'checklist', 'peerEndorsement'].includes(a.type);
+const expandable = a.type === 'exitTicket' or a.type === 'generic' or a.type === 'spandanPoll' or a.type === 'vibeCourse' or a.type === 'faq' or a.type === 'attendance' or a.type === 'checklist' or a.type === 'peerEndorsement';
           const open = openId === id;
           return (
             <li key={id} className="py-2.5">
@@ -64,13 +65,14 @@ export default function StudentActivities({ courseId }) {
                       commit +{a.commitments.bonusSp} SP
                     </button>
                   )}
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">{a.status}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${a.status === 'open' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-[var(--line)] muted'}`}>{a.status}</span>
                 </div>
               </div>
               {open && a.type === 'exitTicket' && <StudentExitTicketPanel courseId={courseId} activity={a} />}
               {open && a.type === 'generic' && <StudentGenericPanel courseId={courseId} activity={a} />}
-              {open && a.type === 'checklist' && <StudentChecklistPanel courseId={courseId} activity={a} />}
+{open && a.type === 'checklist' && <StudentChecklistPanel courseId={courseId} activity={a} />}
               {open && a.type === 'peerEndorsement' && <StudentEndorsementPanel courseId={courseId} activity={a} />}
+              {open && (a.type === 'spandanPoll' || a.type === 'vibeCourse') && <ConnectorResultsPanel courseId={courseId} activity={a} />}
             </li>
           );
         })}

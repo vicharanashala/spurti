@@ -19,22 +19,22 @@ export default function TeacherGenericPanel({ courseId, activity, onChange }) {
   return (
     <div className="mt-2 space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg)] muted">
           {items.length} item{items.length === 1 ? '' : 's'} · minimum {minimum}
         </span>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--bg)] muted">
           +{cfg.spOnCompletion ?? 5} SP on completion
         </span>
       </div>
 
       {!results ? (
-        <p className="text-sm text-slate-400">Loading…</p>
+        <p className="text-sm muted">Loading…</p>
       ) : results.length === 0 ? (
-        <p className="text-sm text-slate-500">No progress yet. Students work through the checklist in-app.</p>
+        <p className="text-sm muted">No progress yet. Students work through the checklist in-app.</p>
       ) : (
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="rounded-lg border border-[var(--line)] overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500">
+            <thead className="bg-[var(--bg)] muted">
               <tr>
                 <th className="text-left px-3 py-1.5 font-medium">Student</th>
                 <th className="text-left px-3 py-1.5 font-medium">Completed</th>
@@ -43,13 +43,13 @@ export default function TeacherGenericPanel({ courseId, activity, onChange }) {
             </thead>
             <tbody>
               {results.map((r) => (
-                <tr key={r.userId} className="border-t border-slate-100 dark:border-slate-800">
+                <tr key={r.userId} className="border-t border-[var(--line)]">
                   <td className="px-3 py-1.5 whitespace-nowrap">{r.u?.name}</td>
-                  <td className="px-3 py-1.5 text-slate-500">
+                  <td className="px-3 py-1.5 muted">
                     {r.itemCount}/{minimum}
-                    <span className="text-xs text-slate-400"> · {r.awarded ? 'awarded' : 'in progress'}</span>
+                    <span className="text-xs muted"> · {r.awarded ? 'awarded' : 'in progress'}</span>
                   </td>
-                  <td className="px-3 py-1.5 text-right tabular-nums font-medium text-emerald-600 dark:text-emerald-400">{r.awardedSp || 0}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums font-medium text-success">{r.awardedSp || 0}</td>
                 </tr>
               ))}
             </tbody>

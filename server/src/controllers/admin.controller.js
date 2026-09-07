@@ -2,7 +2,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { User } from '../models/User.js';
 import { Course } from '../models/Course.js';
 import { SpTransaction } from '../models/SpTransaction.js';
-import { Redemption } from '../models/Redemption.js';
+
 import { analyticsSchema } from '../validators/admin.schema.js';
 import { validate } from '../middleware/validate.js';
 
@@ -34,10 +34,10 @@ export const listUsers = asyncHandler(async (req, res) => {
 // - user-wise SP totals
 // - teacher-wise course stats
 export const getAnalytics = asyncHandler(async (req, res) => {
-  const { days = 30 } = req.validatedQuery.days ?? 30;
+  const { days = 30 } = req.validatedQuery;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const [userAgg, courseCount, txAgg, redemptionAgg, userSpAgg, teacherCoursesAgg, spOverTimeAgg] = await Promise.all([
+  const [userAgg, courseCount, txAgg, userSpAgg, teacherCoursesAgg, spOverTimeAgg] = await Promise.all([
     User.aggregate([{ $match: { isActive: true } }, { $group: { _id: '$role', count: { $sum: 1 } } }]),
     Course.countDocuments({ status: 'active' }),
     SpTransaction.aggregate([
@@ -50,10 +50,6 @@ export const getAnalytics = asyncHandler(async (req, res) => {
           totalSpent: { $sum: { $cond: [{ $lt: ['$amount', 0] }, { $abs: ['$amount'] }, 0] } },
         },
       },
-    ]),
-    Redemption.aggregate([
-      { $match: { createdAt: { $gte: since } } },
-      { $group: { _id: '$status', count: { $sum: 1 }, totalSp: { $sum: '$costSp' } } },
     ]),
     SpTransaction.aggregate([
       { $match: { createdAt: { $gte: since } } },
@@ -107,6 +103,50 @@ export const getAnalytics = asyncHandler(async (req, res) => {
   const awardsBySource = {};
   for (const s of txAggBySource) awardsBySource[s._id] = { count: s.count, total: s.total };
 
+  // At-risk students: active members of a course who earned 0 SP in the period (week-1 flag).
+  // Single aggregation: per course, the ids + names of active student members with no positive
+  // earnings in the window. Members with absolutely no rows are treated as 0 earned -> at risk.
+  const atRisk = await Course.aggregate([
+    { $lookup: { from: 'memberships', localField: '_id', foreignField: 'courseId', as: 'members' } },
+    { $unwind: '$members' },
+    { $match: { 'members.role': 'student', 'members.status': 'active' } },
+    {
+      $lookup: {
+        from: 'sptransactions',
+        let: { course: '$_id', user: '$members.userId' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$courseId', '$$course'] },
+                  { $eq: ['$userId', '$$user'] },
+                  { $gt: ['$amount', 0] },
+                  { $gte: ['$createdAt', since] },
+                ],
+              },
+            },
+          },
+        ],
+        as: 'earned',
+      },
+    },
+    // Keep only members who earned nothing in the window.
+    { $match: { earned: { $size: 0 } } },
+    { $lookup: { from: 'users', localField: 'members.userId', foreignField: '_id', as: 'u' } },
+    { $unwind: '$u' },
+    {
+      $group: {
+        _id: '$_id',
+        title: { $first: '$title' },
+        atRisk: { $push: { userId: '$members.userId', name: '$u.name' } },
+      },
+    },
+    { $project: { title: 1, atRisk: 1 } },
+  ]);
+  const atRiskStudents = {};
+  for (const c of atRisk) atRiskStudents[c._id] = { title: c.title, studentIds: c.atRisk };
+
   res.json({
     totalUsers: userTotals,
     usersByRole,
@@ -117,13 +157,10 @@ export const getAnalytics = asyncHandler(async (req, res) => {
       earned: tx.totalEarned ?? 0,
       spent: tx.totalSpent ?? 0,
     },
-    redemptions: redemptionAgg.reduce((acc, r) => {
-      acc[r._id] = { count: r.count, totalSp: r.totalSp };
-      return acc;
-    }, {}),
     spOverTime: spOverTimeAgg.map((d) => ({ date: d._id, earned: d.earned, spent: d.spent, count: d.count })),
     userWiseSP: userSpAgg,
     teacherCourses: teacherCoursesAgg,
     awardsBySource,
+    atRiskStudents,
   });
 });

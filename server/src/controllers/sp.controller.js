@@ -72,8 +72,7 @@ export const memberSp = asyncHandler(async (req, res) => {
 });
 
 // Teacher/admin: course-wide ledger, paginated, joined to user identity (single $lookup).
-export const listTransactions = asyncHandler(async (req, res) => {
-  const { page, limit, userId, type } = req.validatedQuery;
+export const listTransactions = asyncHandler(async (req, res) => {  const { page, limit, userId, type } = req.validatedQuery;
   const match = { courseId: req.course._id };
   if (userId) match.userId = new mongoose.Types.ObjectId(userId);
   if (type) match.type = type;
@@ -104,4 +103,56 @@ export const listTransactions = asyncHandler(async (req, res) => {
   ]);
 
   res.json({ items, total, page, limit, pages: Math.ceil(total / limit) });
+});
+
+// Student's SP Bank: a read-only, paginated view of their own ledger. Returns the balance
+// header, the page of transactions (newest first, each tagged with a running balance), and
+// per-source subtotals (attendance / polls / activities / …) so the client can render chips.
+export const mySpBank = asyncHandler(async (req, res) => {
+  const { page, limit, source } = req.validatedQuery;
+  const match = { courseId: req.course._id, userId: req.user.id };
+  if (source) match.source = source;
+
+  const [m, items, total, sourceTotals] = await Promise.all([
+    Membership.findOne({ courseId: req.course._id, userId: req.user.id, status: 'active' })
+      .select('cachedSpBalance highestSpEver')
+      .lean(),
+    SpTransaction.find(match).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    SpTransaction.countDocuments(match),
+    // Per-source subtotals for the whole ledger (applies regardless of the page/source filter
+    // so the chips always reflect total earnings/spend by subsystem). aggregate() doesn't auto-cast
+    // strings to ObjectId — match on real ObjectIds or the $match finds nothing.
+    SpTransaction.aggregate([
+      { $match: { courseId: new mongoose.Types.ObjectId(req.course._id), userId: new mongoose.Types.ObjectId(req.user.id) } },
+      { $group: { _id: '$source', earned: { $sum: { $cond: [{ $gt: ['$amount', 0] }, '$amount', 0] } }, spent: { $sum: { $cond: [{ $lt: ['$amount', 0] }, { $abs: ['$amount'] }, 0] } }, count: { $sum: 1 } } },
+      { $sort: { earned: -1 } },
+    ]),
+  ]);
+
+  const highest = m?.highestSpEver ?? 0;
+
+  // Attach a running balance to each row (balanceAfter is already snapshotted server-side,
+  // so this is a faithful read-only replay of the ledger — no recomputation needed).
+  const rows = items.map((t) => ({
+    id: t._id,
+    source: t.source,
+    type: t.type,
+    amount: t.amount,
+    balanceAfter: t.balanceAfter,
+    note: t.reason,
+    date: t.createdAt,
+  }));
+
+  res.json({
+    balance: m?.cachedSpBalance ?? 0,
+    highestSpEver: highest,
+    level: spLevel(highest),
+    nextLevelAt: nextLevelAt(highest),
+    items: rows,
+    sources: sourceTotals.map((s) => ({ source: s._id, earned: s.earned, spent: s.spent, count: s.count })),
+    total,
+    page,
+    limit,
+    pages: Math.ceil(total / limit),
+  });
 });

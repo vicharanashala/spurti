@@ -26,14 +26,36 @@ export const submit = asyncHandler(async (req, res) => {
     if (v === undefined || v === null || (typeof v === 'string' && !v.trim())) {
       throw ApiError.badRequest(`Missing answer for "${q.prompt}"`);
     }
-    if (q.type === 'choice' && !q.options.includes(v)) {
+    if (q.type === 'rating') {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1 || n > 5) {
+        throw ApiError.badRequest(`Rating for "${q.prompt}" must be an integer 1–5`);
+      }
+    } else if (q.type === 'choice' && !q.options.includes(v)) {
       throw ApiError.badRequest(`Invalid option for "${q.prompt}"`);
+    } else if (typeof v === 'string' && v.length > 2000) {
+      throw ApiError.badRequest(`Answer for "${q.prompt}" is too long (max 2000 characters)`);
     }
   }
 
-  if (cfg.allowMultiple) {
-    const count = await ExitTicketResponse.countDocuments({ activityId: activity._id, userId: req.user.id });
-    if (count >= cfg.maxResponses) throw ApiError.badRequest(`Maximum of ${cfg.maxResponses} submissions reached`);
+  if (!cfg.allowMultiple) {
+    const existing = await ExitTicketResponse.findOne({ activityId: activity._id, userId: req.user.id, submissionKey: 'primary' }).lean();
+    if (existing) return res.json({ response: existing, alreadySubmitted: true, awardedSp: existing.awardedSp });
+  } else {
+    // Atomically reserve a slot: $inc the per-student counter and reject if we'd exceed the cap.
+    // This closes the count-then-create race that let concurrent submits farm SP.
+    const reserved = await Activity.findOneAndUpdate(
+      {
+        _id: activity._id,
+        $or: [
+          { [`responseCounts.${req.user.id}`]: { $lt: cfg.maxResponses } },
+          { [`responseCounts.${req.user.id}`]: { $exists: false } },
+        ],
+      },
+      { $inc: { [`responseCounts.${req.user.id}`]: 1 } },
+      { new: true }
+    );
+    if (!reserved) throw ApiError.badRequest(`Maximum of ${cfg.maxResponses} submissions reached`);
   }
 
   const submissionKey = cfg.allowMultiple ? crypto.randomUUID() : 'primary';
@@ -49,6 +71,13 @@ export const submit = asyncHandler(async (req, res) => {
   } catch (err) {
     if (err.code === 11000) {
       const dup = await ExitTicketResponse.findOne({ activityId: activity._id, userId: req.user.id, submissionKey }).lean();
+      if (cfg.allowMultiple) {
+        // Unique key not reached (fresh UUID) — a race on the counter; refund the slot.
+        await Activity.updateOne(
+          { _id: activity._id },
+          { $inc: { [`responseCounts.${req.user.id}`]: -1 } }
+        );
+      }
       return res.json({ response: dup, alreadySubmitted: true, awardedSp: dup?.awardedSp ?? 0 });
     }
     throw err;
