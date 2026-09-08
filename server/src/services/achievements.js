@@ -123,7 +123,7 @@ const TRIGGER_METRICS = {
 };
 
 // Gather the stats needed to evaluate all milestones.
-async function gatherStats(courseId, userId) {
+async function gatherStats(courseId, userId, courseTimezone = 'Asia/Kolkata') {
   const membership = await Membership.findOne({ courseId, userId, status: 'active' })
     .select('cachedSpBalance highestSpEver')
     .lean();
@@ -265,7 +265,7 @@ export async function buildAchievementState(courseId, userId, courseTimezone = '
   const isEnabled = (key) => allEnabled || enabledAchievements.includes(key);
 
   const [stats, teacherMilestones, ...championData] = await Promise.all([
-    gatherStats(courseId, userId),
+    gatherStats(courseId, userId, courseTimezone),
     Milestone.find({ courseId, active: true }).lean(),
     ...CHAMPION_CATEGORIES.map((c) => computeChampionData(courseId, userId, c.source, courseTimezone)),
   ]);
@@ -401,7 +401,7 @@ export async function evaluateNewBadges(courseId, userId, courseTimezone = 'Asia
   const [membership, persistedRows, stats] = await Promise.all([
     Membership.findOne({ courseId, userId, status: 'active' }).select('highestSpEver').lean(),
     Achievement.find({ courseId, userId }).select('achId').lean(),
-    gatherStats(courseId, userId),
+    gatherStats(courseId, userId, courseTimezone),
   ]);
 
   const persisted = new Set(persistedRows.map((r) => r.achId));
