@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 
 export default function StudentAnnouncements({ courseId, compact = false, onViewAll }) {
   const [items, setItems] = useState(null);
+  const [expanded, setExpanded] = useState({});
 
   const load = useCallback(() => {
     api(`/courses/${courseId}/announcements/student`).then((d) => setItems(d.items)).catch(() => setItems([]));
@@ -29,15 +30,26 @@ export default function StudentAnnouncements({ courseId, compact = false, onView
         </div>
         <div className="space-y-2">
           {displayItems.map((a) => (
-            <div key={a._id} className={`text-sm flex items-start gap-2 ${a.read ? 'opacity-60' : ''}`}>
-              {!a.read && <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] mt-1.5 shrink-0" />}
-              <div className="min-w-0 flex-1">
-                <span className="font-medium">{a.title}</span>
-                <p className="text-xs muted truncate">{a.body}</p>
+            <div key={a._id} className={`text-sm ${a.read ? 'opacity-60' : ''}`}>
+              <div className="flex items-start gap-2">
+                {!a.read && <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] mt-1.5 shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <span className="font-medium">{a.title}</span>
+                  {expanded[a._id] ? (
+                    <p className="text-xs mt-1 whitespace-pre-wrap">{a.body}</p>
+                  ) : (
+                    <p className="text-xs muted truncate">{a.body}</p>
+                  )}
+                  {a.body.length > 80 && (
+                    <button onClick={() => setExpanded((prev) => ({ ...prev, [a._id]: !prev[a._id] }))} className="text-xs text-[var(--primary)] hover:underline mt-0.5">
+                      {expanded[a._id] ? 'See less' : 'See more'}
+                    </button>
+                  )}
+                </div>
+                {!a.read && (
+                  <button onClick={() => markRead(a._id)} className="text-xs text-[var(--primary)] hover:underline shrink-0">Got it</button>
+                )}
               </div>
-              {!a.read && (
-                <button onClick={() => markRead(a._id)} className="text-xs text-[var(--primary)] hover:underline shrink-0">Got it</button>
-              )}
             </div>
           ))}
         </div>

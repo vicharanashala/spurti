@@ -6,6 +6,7 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: '', body: '' });
   const [err, setErr] = useState(null);
+  const [expanded, setExpanded] = useState({});
 
   const load = useCallback(() => {
     api(`/courses/${courseId}/announcements`).then((d) => setItems(d.items)).catch(() => setItems([]));
@@ -82,14 +83,25 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
         {err && <p className="text-xs text-error mb-2">{err}</p>}
         <div className="space-y-2">
           {displayItems.map((a) => (
-            <div key={a._id} className="text-sm flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <span className="font-medium">{a.title}</span>
-                <p className="text-xs muted truncate">{a.body}</p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs muted">{a.readCount ?? 0} read</span>
-                <button onClick={() => remove(a._id)} className="text-xs text-error hover:underline">delete</button>
+            <div key={a._id} className="text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <span className="font-medium">{a.title}</span>
+                  {expanded[a._id] ? (
+                    <p className="text-xs mt-1 whitespace-pre-wrap">{a.body}</p>
+                  ) : (
+                    <p className="text-xs muted truncate">{a.body}</p>
+                  )}
+                  {a.body.length > 80 && (
+                    <button onClick={() => setExpanded((prev) => ({ ...prev, [a._id]: !prev[a._id] }))} className="text-xs text-[var(--primary)] hover:underline mt-0.5">
+                      {expanded[a._id] ? 'See less' : 'See more'}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs muted">{a.readCount ?? 0} read</span>
+                  <button onClick={() => remove(a._id)} className="text-xs text-error hover:underline">delete</button>
+                </div>
               </div>
             </div>
           ))}
