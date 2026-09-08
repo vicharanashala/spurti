@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 
-export default function StudentAnnouncements({ courseId, compact = false }) {
+export default function StudentAnnouncements({ courseId, compact = false, onViewAll }) {
   const [items, setItems] = useState(null);
 
   const load = useCallback(() => {
@@ -41,6 +41,9 @@ export default function StudentAnnouncements({ courseId, compact = false }) {
             </div>
           ))}
         </div>
+        {(items ?? []).length > 3 && (
+          <button onClick={onViewAll} className="text-xs text-[var(--primary)] hover:underline mt-2">View all announcements →</button>
+        )}
       </div>
     );
   }

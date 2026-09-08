@@ -278,7 +278,6 @@ export default function CourseDetail() {
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
       if (hasModule('spBank')) tabs.push({ key: 'spBank', label: 'SP Bank' });
-      if (hasModule('announcements')) tabs.push({ key: 'announcements', label: 'Announcements' });
     }
   }
   useEffect(() => {
@@ -307,8 +306,8 @@ export default function CourseDetail() {
             </div>
 
             {/* Announcements banner — visible immediately on course open */}
-            {hasModule('announcements') && !isTeacher && <div className="mt-4"><StudentAnnouncements courseId={courseId} compact /></div>}
-            {hasModule('announcements') && isTeacher && <div className="mt-4"><TeacherAnnouncements courseId={courseId} compact /></div>}
+            {hasModule('announcements') && !isTeacher && <div className="mt-4"><StudentAnnouncements courseId={courseId} compact onViewAll={() => setTab('announcements')} /></div>}
+            {hasModule('announcements') && isTeacher && <div className="mt-4"><TeacherAnnouncements courseId={courseId} compact onViewAll={() => setTab('announcements')} /></div>}
 
             {/* Tab bar */}
             <div className="mt-5 border-b border-[var(--line)] flex gap-1 overflow-x-auto">
@@ -342,7 +341,6 @@ export default function CourseDetail() {
               {tab === 'lti' && isTeacher && <CourseLti courseId={courseId} />}
               {tab === 'milestones' && isTeacher && <TeacherMilestones courseId={courseId} />}
               {tab === 'announcements' && isTeacher && <TeacherAnnouncements courseId={courseId} />}
-              {tab === 'announcements' && !isTeacher && <StudentAnnouncements courseId={courseId} />}
 
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">
