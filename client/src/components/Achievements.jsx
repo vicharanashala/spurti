@@ -3,16 +3,16 @@ import { api } from '../lib/api.js';
 
 const TRIGGER_LABEL = { sp: 'SP earned', activities: 'activities completed', goals: 'goals achieved', level: 'level reached', faqPosts: 'FAQ contributions', faqAccepted: 'accepted answers' };
 const CATEGORY_LABELS = {
-  level: '🏅 Levels',
-  sp: '💰 Spurti Points',
-  activities: '📋 Activities',
-  goals: '⭐ Goals',
-  faq: '❓ FAQ Contributions',
-  faqAccepted: '✅ Accepted Answers',
-  'champion:sp': '👑 SP Champions',
-  'champion:attendance': '🗓️ Attendance Champions',
-  'champion:poll': '📊 Poll Champions',
-  'champion:faq': '❓ FAQ Champions',
+  level: 'Levels',
+  sp: 'Spurti Points',
+  activities: 'Activities',
+  goals: 'Goals',
+  faq: 'FAQ Contributions',
+  faqAccepted: 'Accepted Answers',
+  'champion:sp': 'SP Champions',
+  'champion:attendance': 'Attendance Champions',
+  'champion:poll': 'Poll Champions',
+  'champion:faq': 'FAQ Champions',
 };
 
 function ProgressBar({ current, target }) {
@@ -40,7 +40,7 @@ function CategoryCard({ cat }) {
           <h3>{cat.label}</h3>
           <span className="muted text-xs">{earned.length}/{cat.items.length} earned</span>
         </div>
-        {isChampion && <span className="ach-caret">{open ? '�-_' : '�-,'}</span>}
+        {isChampion && <span className="ach-caret">{open ? 'v' : '>'}</span>}
       </button>
 
       <div className="ach-grid">
