@@ -208,6 +208,13 @@ export function emitBadgeEarned({ courseId, userId, badge }) {
   });
 }
 
+/** New announcement posted — broadcast to the course room. */
+export function emitAnnouncementNew({ courseId, announcement }) {
+  safe(() => {
+    io.to(`course:${courseId}`).emit('announcement:new', { courseId, announcement, ts: Date.now() });
+  });
+}
+
 // ---- Diagnostics ----
 
 export function realtimeStats() {

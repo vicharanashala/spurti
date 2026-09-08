@@ -11,6 +11,8 @@ import Achievements from '../components/Achievements.jsx';
 import SpBank from '../components/SpBank.jsx';
 import JourneyStudent from '../components/JourneyStudent.jsx';
 import TeacherMilestones from '../components/TeacherMilestones.jsx';
+import TeacherAnnouncements from '../components/TeacherAnnouncements.jsx';
+import StudentAnnouncements from '../components/StudentAnnouncements.jsx';
 import SpandanConnector from '../components/SpandanConnector.jsx';
 import VibeConnector from '../components/VibeConnector.jsx';
 import FaqConnector from '../components/FaqConnector.jsx';
@@ -264,6 +266,7 @@ export default function CourseDetail() {
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
       if (hasModule('goals')) tabs.push({ key: 'milestones', label: 'Milestones' });
+      if (hasModule('announcements')) tabs.push({ key: 'announcements', label: 'Announcements' });
       tabs.push({ key: 'settings', label: 'Settings' });
       tabs.push({ key: 'integration', label: 'Integration' });
       tabs.push({ key: 'lti', label: 'LMS' });
@@ -275,6 +278,7 @@ export default function CourseDetail() {
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
       if (hasModule('spBank')) tabs.push({ key: 'spBank', label: 'SP Bank' });
+      if (hasModule('announcements')) tabs.push({ key: 'announcements', label: 'Announcements' });
     }
   }
   useEffect(() => {
@@ -333,6 +337,8 @@ export default function CourseDetail() {
               {tab === 'integration' && isTeacher && <CourseIntegration courseId={courseId} />}
               {tab === 'lti' && isTeacher && <CourseLti courseId={courseId} />}
               {tab === 'milestones' && isTeacher && <TeacherMilestones courseId={courseId} />}
+              {tab === 'announcements' && isTeacher && <TeacherAnnouncements courseId={courseId} />}
+              {tab === 'announcements' && !isTeacher && <StudentAnnouncements courseId={courseId} />}
 
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">

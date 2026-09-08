@@ -15,6 +15,7 @@ import agsRoutes from './ags.routes.js';
 import ltiCourseRoutes from './ltiCourse.routes.js';
 import achievementRoutes from './achievements.routes.js';
 import milestoneRoutes from './milestones.routes.js';
+import announcementRoutes from './announcements.routes.js';
 import { validate } from '../middleware/validate.js';
 import {
   createCourseSchema,
@@ -70,6 +71,8 @@ router.use('/:courseId/leaderboards', leaderboardRoutes);
 router.use('/:courseId/achievements', achievementRoutes);
 // Teacher-defined milestone rules.
 router.use('/:courseId/milestones', milestoneRoutes);
+// Course announcements (teacher posts, students read).
+router.use('/:courseId/announcements', announcementRoutes);
 // External data connectors (Spandan, …).
 router.use('/:courseId/connectors', connectorRoutes);
 // Push-Integration API key management (teacher).

@@ -17,6 +17,7 @@ export const MODULE_CATALOG = [
   { key: 'journey', name: 'Journey', category: 'feature', emoji: '📈', status: 'available', needsConnector: false, description: 'Weekly SP curve, milestones & streak' },
   { key: 'goals', name: 'Goals & Commitments', category: 'feature', emoji: '🎯', status: 'available', needsConnector: false, description: 'Student-set goals + teacher-enabled activity commitments.' },
   { key: 'spBank', name: 'SP Bank', category: 'feature', emoji: '🏦', status: 'available', needsConnector: false, description: 'A read-only statement of a student\u2019s own SP ledger — balance, transaction history, and per-source subtotals.' },
+  { key: 'announcements', name: 'Announcements', category: 'feature', emoji: '📢', status: 'available', needsConnector: false, description: 'Teacher posts notices; students see them on course home with realtime toasts.' },
   // Planned modules — visible in the bucket as "coming soon" (not selectable).
   { key: 'projectPhases', name: 'Project Phases', category: 'activity', emoji: '🧩', status: 'coming-soon', needsConnector: false, description: 'A workflow activity that runs submit → review → finalize phases (coming soon).' },
   { key: 'lti', name: 'LTI 1.3 (LMS)', category: 'integration', emoji: '🔗', status: 'available', needsConnector: true, description: 'SSO from your LMS, NRPS roster sync, AGS grade passback — all phases complete.' },
