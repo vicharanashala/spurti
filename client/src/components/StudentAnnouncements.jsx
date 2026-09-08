@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 
-export default function StudentAnnouncements({ courseId }) {
+export default function StudentAnnouncements({ courseId, compact = false }) {
   const [items, setItems] = useState(null);
 
   const load = useCallback(() => {
@@ -11,19 +11,46 @@ export default function StudentAnnouncements({ courseId }) {
 
   const markRead = async (id) => {
     await api(`/courses/${courseId}/announcements/${id}/read`, { method: 'POST' }).catch(() => {});
-    // Update local state to show as read
     setItems((prev) => (prev ?? []).map((a) => (a._id === id ? { ...a, read: true } : a)));
   };
+
+  const displayItems = compact ? (items ?? []).slice(0, 3) : items;
+  const unreadCount = (items ?? []).filter((a) => !a.read).length;
+
+  if (!items) return null;
+  if (items.length === 0) return null;
+
+  if (compact) {
+    return (
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-medium text-sm">📢 Announcements</h3>
+          {unreadCount > 0 && <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">{unreadCount} new</span>}
+        </div>
+        <div className="space-y-2">
+          {displayItems.map((a) => (
+            <div key={a._id} className={`text-sm flex items-start gap-2 ${a.read ? 'opacity-60' : ''}`}>
+              {!a.read && <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] mt-1.5 shrink-0" />}
+              <div className="min-w-0 flex-1">
+                <span className="font-medium">{a.title}</span>
+                <p className="text-xs muted truncate">{a.body}</p>
+              </div>
+              {!a.read && (
+                <button onClick={() => markRead(a._id)} className="text-xs text-[var(--primary)] hover:underline shrink-0">Got it</button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-6 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5">
       <h2 className="font-medium">Announcements</h2>
 
-      {!items && <p className="text-sm muted mt-3">Loading…</p>}
-      {items?.length === 0 && <p className="text-sm muted mt-3">No announcements yet.</p>}
-
       <div className="mt-3 space-y-3">
-        {items?.map((a) => (
+        {items.map((a) => (
           <div
             key={a._id}
             className={`text-sm border-b border-[var(--line)] pb-3 last:border-0 ${a.read ? 'opacity-60' : ''}`}
