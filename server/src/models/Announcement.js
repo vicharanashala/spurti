@@ -7,6 +7,7 @@ const announcementSchema = new mongoose.Schema(
     body: { type: String, required: true, trim: true, maxlength: 5000 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    active: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }
 );

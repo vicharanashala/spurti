@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api } from '../lib/api.js';
 
-export default function TeacherAnnouncements({ courseId, compact = false, onViewAll }) {
+export default function TeacherAnnouncements({ courseId, compact = false }) {
   const [items, setItems] = useState(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ title: '', body: '' });
@@ -29,8 +29,13 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
     }
   };
 
-  const remove = async (id) => {
+  const deactivate = async (id) => {
     await api(`/courses/${courseId}/announcements/${id}`, { method: 'DELETE' }).catch(() => {});
+    load();
+  };
+
+  const activate = async (id) => {
+    await api(`/courses/${courseId}/announcements/${id}/activate`, { method: 'POST' }).catch(() => {});
     load();
   };
 
@@ -83,10 +88,13 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
         {err && <p className="text-xs text-error mb-2">{err}</p>}
         <div className="space-y-2">
           {displayItems.map((a) => (
-            <div key={a._id} className="text-sm">
+            <div key={a._id} className={`text-sm ${!a.active ? 'opacity-50' : ''}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <span className="font-medium">{a.title}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{a.title}</span>
+                    {!a.active && <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--line)] muted">hidden</span>}
+                  </div>
                   {expanded[a._id] ? (
                     <p className="text-xs mt-1 whitespace-pre-wrap">{a.body}</p>
                   ) : (
@@ -99,16 +107,17 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs muted">{a.readCount ?? 0} read</span>
-                  <button onClick={() => remove(a._id)} className="text-xs text-error hover:underline">delete</button>
+                  <span className="text-xs muted">{a.readRate ?? 0}% read</span>
+                  {a.active ? (
+                    <button onClick={() => deactivate(a._id)} className="text-xs text-error hover:underline">hide</button>
+                  ) : (
+                    <button onClick={() => activate(a._id)} className="text-xs text-[var(--primary)] hover:underline">show</button>
+                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
-        {(items ?? []).length > 3 && (
-          <button onClick={onViewAll} className="text-xs text-[var(--primary)] hover:underline mt-2">View all announcements →</button>
-        )}
       </div>
     );
   }
@@ -125,23 +134,8 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
 
       {open && (
         <form onSubmit={create} className="mt-3 space-y-2">
-          <input
-            required
-            value={form.title}
-            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-            placeholder="Title"
-            maxLength={200}
-            className="w-full rounded-lg px-3 py-2 text-sm"
-          />
-          <textarea
-            required
-            value={form.body}
-            onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
-            placeholder="Announcement body"
-            maxLength={5000}
-            rows={4}
-            className="w-full rounded-lg px-3 py-2 text-sm resize-y"
-          />
+          <input required value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="Title" maxLength={200} className="w-full rounded-lg px-3 py-2 text-sm" />
+          <textarea required value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} placeholder="Announcement body" maxLength={5000} rows={4} className="w-full rounded-lg px-3 py-2 text-sm resize-y" />
           <div className="flex justify-end">
             <button className="primary btn-sm">Post</button>
           </div>
@@ -151,12 +145,19 @@ export default function TeacherAnnouncements({ courseId, compact = false, onView
 
       <div className="mt-3 space-y-3">
         {items.map((a) => (
-          <div key={a._id} className="text-sm border-b border-[var(--line)] pb-3 last:border-0">
+          <div key={a._id} className={`text-sm border-b border-[var(--line)] pb-3 last:border-0 ${!a.active ? 'opacity-50' : ''}`}>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">{a.title}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-medium">{a.title}</span>
+                {!a.active && <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--line)] muted">hidden</span>}
+              </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs muted">{a.readCount ?? 0} read</span>
-                <button onClick={() => remove(a._id)} className="text-xs text-error hover:underline">delete</button>
+                <span className="text-xs muted">{a.readRate ?? 0}% read</span>
+                {a.active ? (
+                  <button onClick={() => deactivate(a._id)} className="text-xs text-error hover:underline">hide</button>
+                ) : (
+                  <button onClick={() => activate(a._id)} className="text-xs text-[var(--primary)] hover:underline">show</button>
+                )}
               </div>
             </div>
             <p className="text-xs muted mt-1 whitespace-pre-wrap">{a.body}</p>

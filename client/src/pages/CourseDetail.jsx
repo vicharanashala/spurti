@@ -306,8 +306,8 @@ export default function CourseDetail() {
             </div>
 
             {/* Announcements banner — visible immediately on course open */}
-            {hasModule('announcements') && !isTeacher && <div className="mt-4"><StudentAnnouncements courseId={courseId} compact onViewAll={() => setTab('announcements')} /></div>}
-            {hasModule('announcements') && isTeacher && <div className="mt-4"><TeacherAnnouncements courseId={courseId} compact onViewAll={() => setTab('announcements')} /></div>}
+            {hasModule('announcements') && !isTeacher && <div className="mt-4"><StudentAnnouncements courseId={courseId} compact /></div>}
+            {hasModule('announcements') && isTeacher && <div className="mt-4"><TeacherAnnouncements courseId={courseId} compact /></div>}
 
             {/* Tab bar */}
             <div className="mt-5 border-b border-[var(--line)] flex gap-1 overflow-x-auto">
