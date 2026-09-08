@@ -13,7 +13,7 @@ function spLevel(sp) {
   return level;
 }
 
-// Aggregate SpTransactions into weekly buckets for one student in one course.
+// Aggregate SpTransactions into daily buckets for one student in one course.
 export function buildJourney(courseId, userId) {
   return SpTransaction.aggregate([
     {
@@ -27,39 +27,44 @@ export function buildJourney(courseId, userId) {
     {
       $group: {
         _id: {
-          $dateToString: { date: '$createdAt', format: '%G-W%V' },
+          $dateToString: { date: '$createdAt', format: '%Y-%m-%d' },
         },
         earned: { $sum: '$amount' },
-        transactions: {
-          $push: { amount: '$amount', reason: '$reason', createdAt: '$createdAt' },
-        },
       },
     },
     { $sort: { _id: 1 } },
   ]);
 }
 
-// Derive the journey UI data (weekly earned, cumulative, streak, level-ups, trend).
-export function deriveJourney(weeklyRows, courseId, userId) {
-  const weekly = new Map();
-  for (const r of weeklyRows) {
-    const key = r._id;
-    if (!weekly.has(key)) weekly.set(key, { earned: 0, transactions: [] });
-    weekly.get(key).earned += r.earned;
-    weekly.get(key).transactions.push(...(r.transactions || []));
+// Derive the journey UI data (daily earned, cumulative, streak, level-ups, trend).
+export function deriveJourney(dailyRows, courseId, userId) {
+  const daily = new Map();
+  for (const r of dailyRows) {
+    daily.set(r._id, (daily.get(r._id) ?? 0) + r.earned);
   }
 
-  const sortedKeys = [...weekly.keys()].sort();
+  // Build last 45 days, filling gaps with zeros.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = [];
+  for (let i = 44; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    days.push({
+      date: key,
+      earned: daily.get(key) ?? 0,
+    });
+  }
+
+  // Compute cumulative + milestones.
   const result = [];
   let cumulative = 0;
   let maxThresholdCrossed = 0;
-  let weeklyStreak = 0;
 
-  for (const key of sortedKeys) {
-    const earnedThisWeek = weekly.get(key).earned ?? 0;
-    cumulative += earnedThisWeek;
+  for (const day of days) {
+    cumulative += day.earned;
 
-    // Level-up milestone: which threshold was crossed this week.
     let milestone = null;
     for (const th of LEVEL_MILESTONES) {
       if (cumulative >= th && th > maxThresholdCrossed) {
@@ -69,24 +74,22 @@ export function deriveJourney(weeklyRows, courseId, userId) {
     }
 
     result.push({
-      weekKey: key,
-      earned: earnedThisWeek,
+      date: day.date,
+      earned: day.earned,
       cumulative,
       milestone,
     });
   }
 
-  // Streak: consecutive weeks with earned > 0 from most recent.
-  const sortedDesc = [...sortedKeys].reverse();
-  let s = 0;
-  for (const key of sortedDesc) {
-    if ((weekly.get(key).earned ?? 0) > 0) s++;
+  // Streak: consecutive days with earned > 0 from today backwards.
+  let streak = 0;
+  for (let i = result.length - 1; i >= 0; i--) {
+    if (result[i].earned > 0) streak++;
     else break;
   }
-  weeklyStreak = s;
 
-  // Trend: compare last 2 non-empty weeks.
-  const nonEmpty = result.filter((w) => w.earned > 0);
+  // Trend: compare last 2 non-empty days.
+  const nonEmpty = result.filter((d) => d.earned > 0);
   let trend = 'steady';
   if (nonEmpty.length >= 2) {
     const last = nonEmpty[nonEmpty.length - 1].earned;
@@ -99,8 +102,8 @@ export function deriveJourney(weeklyRows, courseId, userId) {
   }
 
   return {
-    weeks: result,
-    streak: weeklyStreak,
+    days: result,
+    streak,
     trend,
     totalEarned: cumulative,
     level: spLevel(cumulative),

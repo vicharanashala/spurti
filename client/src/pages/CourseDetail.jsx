@@ -277,6 +277,7 @@ export default function CourseDetail() {
       if (hasModule('leaderboards')) tabs.push({ key: 'leaderboards', label: 'Leaderboards' });
       if (hasModule('achievements')) tabs.push({ key: 'achievements', label: 'Achievements' });
       if (hasModule('journey')) tabs.push({ key: 'journey', label: 'Journey' });
+      if (hasModule('goals')) tabs.push({ key: 'goals', label: 'Goals' });
       if (hasModule('spBank')) tabs.push({ key: 'spBank', label: 'SP Bank' });
     }
   }
@@ -345,9 +346,9 @@ export default function CourseDetail() {
               {tab === 'home' && !isTeacher && (
                 <div className="space-y-6">
                   <StudentSp courseId={courseId} />
-                  {hasModule('goals') && <StudentGoals courseId={courseId} />}
                 </div>
               )}
+              {tab === 'goals' && !isTeacher && <StudentGoals courseId={courseId} />}
               {tab === 'activities' && !isTeacher && <StudentActivities courseId={courseId} />}
 
               {tab === 'leaderboards' && <Leaderboards courseId={courseId} role={data.myRole} />}

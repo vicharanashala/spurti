@@ -5,33 +5,9 @@ const LEVEL_MILESTONES = [100, 500, 1000, 1500, 2000];
 const TREND_LABEL = { rising: 'Rising', steady: 'Steady', declining: 'Declining' };
 const TREND_COLOR = { rising: '#22c55e', steady: '#f59e0b', declining: '#ef4444' };
 
-function Sparkline({ values }) {
-  if (!values || values.length === 0) return null;
-  const min = Math.min(...values, 0);
-  const max = Math.max(...values, 1);
-  return (
-    <div className="flex items-end gap-px" style={{ height: 40 }}>
-      {values.map((v, i) => {
-        const pct = max === min ? 50 : ((v - min) / (max - min)) * 100;
-        return (
-          <div
-            key={i}
-            className="flex-1 rounded-t"
-            style={{
-              height: `${Math.max(8, pct)}%`,
-              background: i === values.length - 1 ? 'var(--primary)' : 'var(--accent)',
-              opacity: 0.8,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 export default function JourneyStudent({ courseId }) {
   const [journey, setJourney] = useState(null);
-  const [showChart, setShowChart] = useState(false);
+  const [showLineChart, setShowLineChart] = useState(false);
 
   const load = useCallback(() => {
     api(`/courses/${courseId}/journey/mine`)
@@ -48,9 +24,9 @@ export default function JourneyStudent({ courseId }) {
     );
   }
 
-  const { weeks, streak, trend, totalEarned, level } = journey;
+  const { days, streak, trend, totalEarned, level } = journey;
 
-  if (!weeks || weeks.length === 0) {
+  if (!days || days.length === 0) {
     return (
       <div className="mt-6 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5">
         <h2 className="font-medium mb-2">My Journey</h2>
@@ -59,64 +35,88 @@ export default function JourneyStudent({ courseId }) {
     );
   }
 
-  const weeklyEarned = weeks.map((w) => w.earned);
-  const milestoneWeeks = weeks.filter((w) => w.milestone);
+  const maxCumulative = Math.max(...days.map((d) => d.cumulative), 1);
+  const milestoneDays = days.filter((d) => d.milestone);
 
   return (
     <div className="mt-6 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-4">
         <h2 className="font-medium">My Journey</h2>
         <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--muted)' }}>
           <span style={{ color: TREND_COLOR[trend] }}>{TREND_LABEL[trend]}</span>
-          <span>Streak: {streak}w</span>
+          <span>Streak: {streak}d</span>
           <span>Lv {level}</span>
           <span>{totalEarned} SP</span>
+          <button className="secondary text-xs" onClick={() => setShowLineChart(true)}>
+            View trajectory
+          </button>
         </div>
       </div>
 
-      {/* Sparkline + milestone badges */}
-      <div className="flex items-end gap-3 mb-3">
-        <div className="flex-1">
-          <Sparkline values={weeklyEarned} />
-        </div>
-        {milestoneWeeks.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {milestoneWeeks.map((w) => (
-              <span
-                key={w.weekKey}
-                className="px-2 py-0.5 rounded-full text-xs font-medium"
-                style={{ background: 'var(--primary)', color: '#fff' }}
-                title={`Level ${w.milestone.level} reached in ${w.weekKey}`}
-              >
-                Lv {w.milestone.level}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Trajectory chart button */}
-      <button
-        className="secondary text-xs"
-        onClick={() => setShowChart(true)}
-        style={{ marginTop: 4 }}
+      {/* Sparkline — cumulative SP per day */}
+      <div
+        style={{
+          height: 94,
+          display: 'flex',
+          alignItems: 'end',
+          gap: 4,
+          border: '1px solid var(--line)',
+          borderRadius: 8,
+          padding: 8,
+          background: '#fbfdff',
+        }}
       >
-        View trajectory
-      </button>
+        {days.map((d, i) => {
+          const pct = maxCumulative > 0 ? (d.cumulative / maxCumulative) * 100 : 0;
+          const isLast = i === days.length - 1;
+          const hasMilestone = !!d.milestone;
+          const dayLabel = d.date.slice(5); // MM-DD
 
-      {/* Full trajectory modal */}
-      {showChart && (
-        <TrajectoryChart weeks={weeks} onClose={() => setShowChart(false)} />
+          return (
+            <i
+              key={d.date}
+              title={`${dayLabel}: ${d.cumulative} SP${d.milestone ? ` (Level ${d.milestone.level})` : ''}`}
+              style={{
+                flex: 1,
+                minWidth: 2,
+                background: 'var(--primary)',
+                borderRadius: '3px 3px 0 0',
+                height: `${Math.max(2, pct)}%`,
+                opacity: isLast ? 1 : hasMilestone ? 1 : 0.55,
+              }}
+            />
+          );
+        })}
+      </div>
+
+      {/* Milestone badges */}
+      {milestoneDays.length > 0 && (
+        <div className="flex flex-wrap gap-2 mt-3">
+          {milestoneDays.map((d) => (
+            <span
+              key={d.date}
+              className="px-2 py-0.5 rounded-full text-xs font-medium"
+              style={{ background: 'var(--primary)', color: '#fff' }}
+            >
+              Lv {d.milestone.level} — {d.date.slice(5)}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Line chart modal */}
+      {showLineChart && (
+        <TrajectoryChart days={days} onClose={() => setShowLineChart(false)} />
       )}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/*  TrajectoryChart — SVG polyline chart (Spurti-style)               */
+/*  TrajectoryChart — SVG line chart                                   */
 /* ------------------------------------------------------------------ */
-function TrajectoryChart({ weeks, onClose }) {
+function TrajectoryChart({ days, onClose }) {
   const W = 760;
   const H = 320;
   const padL = 52;
@@ -126,20 +126,15 @@ function TrajectoryChart({ weeks, onClose }) {
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  const yMax = Math.max(10, ...weeks.map((w) => w.cumulative));
-  const xLen = weeks.length;
+  const yMax = Math.max(10, ...days.map((d) => d.cumulative));
+  const xLen = days.length;
 
   const sx = (i) => padL + (xLen <= 1 ? 0 : (i / (xLen - 1)) * plotW);
   const sy = (sp) => padT + (1 - sp / yMax) * plotH;
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(yMax * f));
-  const xTicks = weeks.map((w, i) => ({ i, label: w.weekKey }));
 
-  // Cumulative polyline points
-  const cumPoints = weeks.map((w, i) => `${sx(i)},${sy(w.cumulative)}`).join(' ');
-
-  // Earned bar overlay points (area under curve)
-  const earnedHeights = weeks.map((w) => w.earned);
+  const cumPoints = days.map((d, i) => `${sx(i)},${sy(d.cumulative)}`).join(' ');
 
   return (
     <div
@@ -159,130 +154,55 @@ function TrajectoryChart({ weeks, onClose }) {
           <button className="secondary text-xs" onClick={onClose}>Close</button>
         </div>
 
-        {/* Legend */}
         <div className="flex items-center gap-4 text-xs mb-2" style={{ color: 'var(--muted)' }}>
           <span className="flex items-center gap-1">
             <span className="inline-block w-3 h-3 rounded-full" style={{ background: 'var(--primary)' }} />
-            You
+            Cumulative SP
           </span>
         </div>
 
-        {/* SVG Chart */}
-        <div className="traj-chart">
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            preserveAspectRatio="xMidYMid meet"
-            role="img"
-            aria-label="SP trajectory chart"
-            style={{ width: '100%', height: 'auto' }}
-          >
-            {/* Grid lines + Y labels */}
-            {yTicks.map((v) => (
-              <g key={v}>
-                <line
-                  x1={padL} y1={sy(v)} x2={W - padR} y2={sy(v)}
-                  stroke="var(--line)" strokeWidth="1"
-                />
-                <text
-                  x={padL - 8} y={sy(v) + 4}
-                  textAnchor="end"
-                  className="text-xs"
-                  fill="var(--muted)"
-                  fontSize="11"
-                >
-                  {v}
-                </text>
-              </g>
-            ))}
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="xMidYMid meet"
+          style={{ width: '100%', height: 'auto' }}
+        >
+          {yTicks.map((v) => (
+            <g key={v}>
+              <line x1={padL} y1={sy(v)} x2={W - padR} y2={sy(v)} stroke="var(--line)" strokeWidth="1" />
+              <text x={padL - 8} y={sy(v) + 4} textAnchor="end" fill="var(--muted)" fontSize="11">{v}</text>
+            </g>
+          ))}
 
-            {/* X labels */}
-            {xTicks.map(({ i, label }) => (
-              <text
-                key={i}
-                x={sx(i)} y={H - padB + 18}
-                textAnchor="middle"
-                fill="var(--muted)"
-                fontSize="10"
-              >
-                {label.split('-W')[1] ? `W${label.split('-W')[1]}` : label}
+          {days.filter((_, i) => i % Math.ceil(days.length / 10) === 0 || i === days.length - 1).map((d, _, arr) => {
+            const i = days.indexOf(d);
+            return (
+              <text key={i} x={sx(i)} y={H - padB + 18} textAnchor="middle" fill="var(--muted)" fontSize="9">
+                {d.date.slice(5)}
               </text>
-            ))}
+            );
+          })}
 
-            {/* X axis title */}
-            <text
-              x={padL + plotW / 2} y={H - 4}
-              textAnchor="middle"
-              fill="var(--muted)"
-              fontSize="11"
-            >
-              Weeks
-            </text>
+          <text x={padL + plotW / 2} y={H - 4} textAnchor="middle" fill="var(--muted)" fontSize="11">Days</text>
 
-            {/* Cumulative line */}
-            <polyline
-              points={cumPoints}
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
+          <polyline points={cumPoints} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 
-            {/* Data points + milestone markers */}
-            {weeks.map((w, i) => (
-              <g key={w.weekKey}>
-                {/* Dot */}
-                <circle
-                  cx={sx(i)} cy={sy(w.cumulative)} r="4"
-                  fill="var(--primary)"
-                  stroke="var(--panel)" strokeWidth="2"
-                />
-                {/* Milestone badge */}
-                {w.milestone && (
-                  <g>
-                    <circle
-                      cx={sx(i)} cy={sy(w.cumulative) - 14} r="8"
-                      fill="var(--primary)"
-                    />
-                    <text
-                      x={sx(i)} y={sy(w.cumulative) - 10}
-                      textAnchor="middle"
-                      fill="#fff"
-                      fontSize="9"
-                      fontWeight="bold"
-                    >
-                      {w.milestone.level}
-                    </text>
-                    {/* Earned value label */}
-                    <text
-                      x={sx(i)} y={sy(w.cumulative) - 26}
-                      textAnchor="middle"
-                      fill="var(--primary)"
-                      fontSize="10"
-                      fontWeight="bold"
-                    >
-                      +{w.earned}
-                    </text>
-                  </g>
-                )}
-                {/* Earned label on non-milestone points */}
-                {!w.milestone && w.earned > 0 && (
-                  <text
-                    x={sx(i)} y={sy(w.cumulative) - 8}
-                    textAnchor="middle"
-                    fill="var(--muted)"
-                    fontSize="9"
-                  >
-                    +{w.earned}
+          {days.map((d, i) => (
+            <g key={d.date}>
+              <circle cx={sx(i)} cy={sy(d.cumulative)} r="3" fill="var(--primary)" stroke="var(--panel)" strokeWidth="1.5" />
+              {d.milestone && (
+                <g>
+                  <circle cx={sx(i)} cy={sy(d.cumulative) - 12} r="7" fill="var(--primary)" />
+                  <text x={sx(i)} y={sy(d.cumulative) - 8} textAnchor="middle" fill="#fff" fontSize="8" fontWeight="bold">
+                    {d.milestone.level}
                   </text>
-                )}
-              </g>
-            ))}
-          </svg>
-        </div>
+                </g>
+              )}
+            </g>
+          ))}
+        </svg>
 
         <p className="text-xs mt-2" style={{ color: 'var(--muted)' }}>
-          Cumulative SP. Milestones mark level-ups earned during that week.
+          Cumulative SP over the last 45 days. Milestones mark level-ups.
         </p>
       </div>
     </div>
