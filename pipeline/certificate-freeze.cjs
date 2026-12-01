@@ -90,6 +90,12 @@ const MANUAL = [
     note: 'Honours the 30 Sep acknowledgement: ledger 3,548 + 109 min attended on Day 35 (25 Jun) before the 1 Jul reinstatement.' },
   { email: 'morduneytanmay@gmail.com', minutes: 4084,
     note: 'Honours the 10 Oct acknowledgement: ledger 2,558 + 1,526 min attended 27 May-16 Jun before the 1 Jul reinstatement (89 min of duplicate May rows excluded).' },
+  // Frozen too early on 17 Oct (project review day) at 2,734 min, below the goal;
+  // she kept attending and crossed 3,600 on 11 Nov (Samagama standupCompletedAt).
+  // Re-frozen 1 Dec 2026 (Sakshi's decision): the cut is the day all four parts
+  // were done, so stand-ups after the early freeze count.
+  { email: 'diyaj96278@gmail.com', completedAllAt: '2026-11-11T23:59:59.000Z',
+    note: 'Re-frozen at the 11 Nov stand-up completion (3,630 min); the 17 Oct row was frozen before the minutes goal was met.' },
 ];
 // Certificate email -> email whose SP ledger is used. Rohith N R rejoined on
 // notrohith444 (2 Jul) after notrohith44 was excused; Harshdeep confirmed same
@@ -227,7 +233,7 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
       }
     }
     const ledgerMinutes = minutes;
-    if (el.manual) minutes = el.manual.minutes;
+    if (el.manual?.minutes != null) minutes = el.manual.minutes;
     const rawSp = upto.reduce((a, t) => a + (t.appliedDelta || 0), 0);
     const cappedSp = rawSp; // uncapped-v2: see header
     const level = Math.min(MAX_LEVEL, Math.floor(Math.max(cappedSp, 0) / 100));
