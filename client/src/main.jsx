@@ -1791,7 +1791,14 @@ function PhaseGoal({ phaseKey, field, goal, targetText, form, setForm, onSave, t
   if (goal.status === 'achieved') {
     return (
       <div className="ui-goal done">
-        <span className="ui-goal-tag ok"><Icon name="check" size={14} stroke={2.6} /> Goal reached</span>
+        {goal.waived ? (
+          <>
+            <span className="ui-goal-tag ok"><Icon name="check" size={14} stroke={2.6} /> Stand-ups waived</span>
+            <span className="ui-goal-meta">Stand-ups have closed. Your {goal.current.toLocaleString('en-IN')} minutes stay on record and this goal counts as complete.</span>
+          </>
+        ) : (
+          <span className="ui-goal-tag ok"><Icon name="check" size={14} stroke={2.6} /> Goal reached</span>
+        )}
         <span className="ui-goal-foot">{NEXT_NUDGE[phaseKey]}</span>
       </div>
     );
@@ -1910,7 +1917,8 @@ function MyJourney({ student, goToCommitment, canCommit = false, attendance = []
   const exp = {};
   for (const k of Object.keys(TRACKS)) {
     const g = goals[k];
-    exp[k] = expectedPct({ track: k, start: student.internshipStartDate, end: student.internshipEndDate, goalDate: g?.hasTarget ? g.targetDate : null });
+    exp[k] = g?.waived ? null   // waived = done; no pace colour
+      : expectedPct({ track: k, start: student.internshipStartDate, end: student.internshipEndDate, goalDate: g?.hasTarget ? g.targetDate : null });
   }
   const tones = Object.fromEntries(Object.keys(TRACKS).map(k => [k, paceTone(pcts[k], exp[k])]));
   const withExp = Object.keys(TRACKS).filter(k => exp[k] != null);

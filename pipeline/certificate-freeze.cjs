@@ -54,6 +54,13 @@
  * activity mirror so newly-completed students freeze automatically.
  * Samagama reads certificate_finals verbatim for certificate generation.
  *
+ * STANDUP WAIVER (added 2026-12-04): stand-ups closed after 28 Nov 2026 and the
+ * remaining minutes were waived for the students in `standup_waivers`
+ * (pipeline/standup-waiver-build.cjs). For them the minutes goal counts as met
+ * (minutesGoalMet:true, standupWaived:true), the real minutes still print, and
+ * the stand-up date is waivedFrom when Samagama sends no standupCompletedAt.
+ * They still need an eligibility row (ViBe/SPA/project done) to freeze.
+ *
  * DRY RUN by default (prints the table). APPLY=1 inserts missing rows only.
  */
 const fs = require('fs');
@@ -136,6 +143,8 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
   // completion; ruling 2026-09-08: the freeze is self-sufficient).
   const elig = await sak.collection('act_certificate_eligibility')
     .find({ eligible: true }).toArray();
+  const waivers = new Map((await sak.collection('standup_waivers').find({}).toArray())
+    .map((w) => [String(w.email).toLowerCase().trim(), w]));
   // A MANUAL entry overrides `minutes` whether or not the student is already
   // on the eligibility list (2026-10-13: the acknowledged-but-below-3,600 cases
   // all have eligibility rows). completedAllAt stays Samagama's unless the
@@ -208,7 +217,9 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
           return v._id.getTimestamp().getTime();
         })));
       }
-      const standupDate = el.standupCompletedAt ? new Date(el.standupCompletedAt) : null;
+      const waiverDate = waivers.get(email)?.waivedFrom;
+      const standupDate = el.standupCompletedAt ? new Date(el.standupCompletedAt)
+        : waiverDate ? new Date(waiverDate) : null;
       const projectDate = el.projectCompletedAt ? new Date(el.projectCompletedAt) : null;
       if (standupDate && projectDate && spaDate && vibeDate) {
         completedAllAt = new Date(Math.max(standupDate, projectDate, spaDate, vibeDate));
@@ -234,6 +245,7 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
     }
     const ledgerMinutes = minutes;
     if (el.manual?.minutes != null) minutes = el.manual.minutes;
+    const waiver = minutes < MINUTES_GOAL ? waivers.get(email) : null;
     const rawSp = upto.reduce((a, t) => a + (t.appliedDelta || 0), 0);
     const cappedSp = rawSp; // uncapped-v2: see header
     const level = Math.min(MAX_LEVEL, Math.floor(Math.max(cappedSp, 0) / 100));
@@ -261,7 +273,8 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
       email, name: student.name,
       completedAllAt, completedAllAtSource, vibeFallbackUsed, frozenAt: new Date(),
       certLocked: CERT_LOCKED.has(email),
-      minutes, minutesGoalMet: minutes >= MINUTES_GOAL,
+      minutes, minutesGoalMet: minutes >= MINUTES_GOAL || !!waiver,
+      ...(waiver ? { standupWaived: true, standupWaivedFrom: waiver.waivedFrom } : {}),
       ...(el.manual ? { ledgerMinutes, manualNote: el.manual.note } : {}),
       ...(ledgerEmail !== email ? { ledgerEmail } : {}),
       rawSp, cappedSp, spRule: SP_RULE, level, levelDisplay: `${level}/${MAX_LEVEL}`, league: leagueBand(rawSp),
