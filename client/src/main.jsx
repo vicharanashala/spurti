@@ -513,7 +513,7 @@ function StandingCard({ profile }) {
   ];
   const max = Math.max(1, ...rows.map(r => Number(r.v) || 0));
   // pointsToTop50 is null while the cohort is smaller than 50 — there is no cutoff to chase yet.
-  const top50 = cohort.pointsToTop50 === null ? null
+  const top50 = cohort.pointsToTop50 == null ? null
     : cohort.pointsToTop50 === 0 ? 'You are in the Top 50.'
     : `${cohort.pointsToTop50} SP to enter the Top 50.`;
   return (
