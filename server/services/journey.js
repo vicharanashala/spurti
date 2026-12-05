@@ -16,6 +16,7 @@ import Commitment from '../models/Commitment.js';
 import JourneyPlan from '../models/JourneyPlan.js';
 import Student from '../models/Student.js';
 import SpaProgress from '../models/SpaProgress.js';
+import StandupWaiver from '../models/StandupWaiver.js';
 import { ActPullRequest, ActPrReview } from '../models/ActMirrors.js';
 import { buildVibeState, isVibeEligible } from './vibe.js';
 import { streakFor } from './streak.js';
@@ -35,10 +36,11 @@ export async function buildJourneyState(student) {
   const email = student.email;
 
   // --- Phase 1: Standups (attendance + Spandan polls) — existing SP, aggregated ---
-  const [att, polls, txns] = await Promise.all([
+  const [att, polls, txns, waiver] = await Promise.all([
     AttendanceRecord.find({ email }).lean(),
     PollRecord.find({ email }).lean(),
-    SPTransaction.find({ email }).lean()
+    SPTransaction.find({ email }).lean(),
+    StandupWaiver.findOne({ email }).lean()
   ]);
   const spByCat = cats => txns
     .filter(t => cats.includes(t.category))
@@ -54,6 +56,9 @@ export async function buildJourneyState(student) {
   };
   standups.sp = standups.spAttendance + standups.spPolls;
   standups.streak = await streakFor(att);
+  // Stand-ups closed 28 Nov 2026; the remaining minutes were waived (minutes stay real).
+  standups.waived = !!waiver && standups.zoomMinutes < STANDUP_MINUTES_TARGET;
+  standups.waivedFrom = standups.waived ? waiver.waivedFrom : null;
 
   // --- Phase 2: ViBe (3 courses) — summarise the commitment module ---
   const v = await buildVibeState(student);
@@ -104,7 +109,9 @@ export async function buildJourneyState(student) {
   // Projects from the Samagama PR-submission mirror).
   const vibeOverall = Math.round(vibe.ladder.reduce((a, l) => a + l.pct, 0) / (vibe.ladder.length || 1));
   const goals = {
-    standup: phaseGoal({ targetDate: plan?.standupBy, current: standups.zoomMinutes, target: STANDUP_MINUTES_TARGET, unit: 'min', daysPerWeek: STANDUP_DAYS_PER_WEEK }),
+    standup: standups.waived
+      ? waivedGoal(standups.zoomMinutes, STANDUP_MINUTES_TARGET)
+      : phaseGoal({ targetDate: plan?.standupBy, current: standups.zoomMinutes, target: STANDUP_MINUTES_TARGET, unit: 'min', daysPerWeek: STANDUP_DAYS_PER_WEEK }),
     vibe: phaseGoal({ targetDate: plan?.vibeBy, current: vibeOverall, target: 100, unit: '%' }),
     spa: phaseGoal({ targetDate: plan?.spaBy, current: spa.solved, target: SPA_TOTAL, unit: 'solved' }),
     project: phaseGoal({ targetDate: plan?.projectBy, current: projects.prsRaised, target: 1, unit: 'PR' })
@@ -195,6 +202,16 @@ function phaseGoal({ targetDate, current = null, target = null, unit = '%', pend
   };
 }
 
+// A waived phase counts as done: status 'achieved' so no goal can be set, progress
+// 100% for the rings, while `current` keeps the real minutes for display.
+function waivedGoal(current, target) {
+  return {
+    targetDate: null, hasTarget: false, status: 'achieved', waived: true, unit: 'min',
+    current, target, progressPct: 100, remaining: 0, remainingPct: 0,
+    daysLeft: null, perDay: null, perDayUnit: 'day', pending: false
+  };
+}
+
 // Upsert the plan dates — but LOCK a phase once its target is set and still in the
 // future (a commitment device: no moving the goalpost). A phase only becomes settable
 // again when its date has passed (missed). Only fields present in `incoming` are touched.
@@ -202,12 +219,16 @@ export async function saveJourneyPlan(email, incoming = {}) {
   const existing = await JourneyPlan.findOne({ email }).lean();
   const today = startOfToday();
   // Can't set a standup goal once the 3600-min target is already met (achieved).
-  let minutes = null;
+  let minutes = null, waived = false;
   if (incoming.standupBy) {
-    const att = await AttendanceRecord.find({ email }).lean();
+    const [att, waiver] = await Promise.all([
+      AttendanceRecord.find({ email }).lean(),
+      StandupWaiver.findOne({ email }).lean()
+    ]);
     minutes = att.reduce((a, r) => a + (r.attendedMinutes || 0), 0);
+    waived = !!waiver;
   }
-  const standupDone = minutes != null && minutes >= STANDUP_MINUTES_TARGET;
+  const standupDone = waived || (minutes != null && minutes >= STANDUP_MINUTES_TARGET);
   const set = {};
   for (const f of ['standupBy', 'vibeBy', 'spaBy', 'projectBy']) {
     const cur = existing?.[f] ? new Date(existing[f]) : null;
