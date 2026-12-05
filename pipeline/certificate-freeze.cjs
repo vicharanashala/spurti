@@ -84,6 +84,7 @@ const SIGNED_FINAL = new Set([
 ]);
 // Manual rows agreed with Samagama for students outside the eligibility list.
 // `minutes` replaces the ledger sum; SP/level/league still come from the ledger.
+// `projectSp` adds the project SP at the cut when the review has not landed yet.
 const MANUAL = [
   { email: 'manyavalechaofficial@gmail.com', completedAllAt: '2026-08-14T02:08:59.579Z', minutes: 4149,
     note: 'Honours the 14 Aug completion acknowledgement (4,149 min incl. Zoom time outside stand-ups; ledger stand-up minutes 3,558). Agreed by Harshdeep 4 Oct 2026.' },
@@ -103,6 +104,12 @@ const MANUAL = [
   // were done, so stand-ups after the early freeze count.
   { email: 'diyaj96278@gmail.com', completedAllAt: '2026-11-11T23:59:59.000Z',
     note: 'Re-frozen at the 11 Nov stand-up completion (3,630 min); the 17 Oct row was frozen before the minutes goal was met.' },
+  // ViBe, SPA and minutes done; project resubmitted 31 Aug (last edit 18 Nov) after the
+  // 13 Aug "submission is empty" review, never re-reviewed. Frozen 5 Dec 2026 (Sakshi's
+  // decision, Harshdeep to complete the review): project counted as done, +500 project SP
+  // added at the cut (the ledger has none until the review lands, which is after the cut).
+  { email: 'khushidosi2006@gmail.com', completedAllAt: '2026-11-18T23:59:59.000Z', projectSp: 500,
+    note: 'Frozen at the 18 Nov project edit with the project counted as done (+500 project SP); re-review of the 31 Aug resubmission left to Harshdeep.' },
 ];
 // Certificate email -> email whose SP ledger is used. Rohith N R rejoined on
 // notrohith444 (2 Jul) after notrohith44 was excused; Harshdeep confirmed same
@@ -246,7 +253,8 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
     const ledgerMinutes = minutes;
     if (el.manual?.minutes != null) minutes = el.manual.minutes;
     const waiver = minutes < MINUTES_GOAL ? waivers.get(email) : null;
-    const rawSp = upto.reduce((a, t) => a + (t.appliedDelta || 0), 0);
+    let rawSp = upto.reduce((a, t) => a + (t.appliedDelta || 0), 0);
+    if (el.manual?.projectSp) { byCat.project = (byCat.project || 0) + el.manual.projectSp; rawSp += el.manual.projectSp; }
     const cappedSp = rawSp; // uncapped-v2: see header
     const level = Math.min(MAX_LEVEL, Math.floor(Math.max(cappedSp, 0) / 100));
 
@@ -280,7 +288,8 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
       rawSp, cappedSp, spRule: SP_RULE, level, levelDisplay: `${level}/${MAX_LEVEL}`, league: leagueBand(rawSp),
       perCategory: byCat,
       spaLearned: learns.length, spaTaught, spaCompletedAtDerived,
-      vibe, projectStatus: prRev?.reviewStatus || null,
+      vibe, projectStatus: el.manual?.projectSp ? 'completed' : (prRev?.reviewStatus || null),
+      ...(el.manual?.projectSp ? { projectSpManual: el.manual.projectSp, projectReviewStatusAtFreeze: prRev?.reviewStatus || null } : {}),
       queryUnreviewedCount: (unreviewedByEmail.get(email) || 0) + (ledgerEmail !== email ? (unreviewedByEmail.get(ledgerEmail) || 0) : 0),
       ledgerRowsAtCut: upto.length,
       alreadyFrozen: existing.has(email),
