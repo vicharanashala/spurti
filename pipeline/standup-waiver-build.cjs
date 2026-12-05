@@ -7,6 +7,8 @@
  *   - has an internship start date (students.internshipStartDate or candidates.vinsStartDate)
  *   - never excused (students.excusedAt null, status not 'excused' on either side)
  *   - attended at least one session (attendancerecords minutes > 0)
+ *   - still active: attended a stand-up in the last two weeks, 16-28 Nov (ACTIVE_FROM);
+ *     students who stopped coming earlier are not waived (~104 vs ~950 for "ever attended")
  *   - is below the 3,600-minute goal
  *
  * Effect (read by the app + certificate-freeze.cjs):
@@ -34,6 +36,7 @@ for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
 const APPLY = process.env.APPLY === '1';
 
 const WAIVED_FROM = new Date('2026-11-30T00:00:00+05:30'); // first day with no stand-up
+const ACTIVE_FROM = new Date('2026-11-16T00:00:00+05:30'); // last two weeks of stand-ups
 const MINUTES_GOAL = 3600;
 const REASON = 'Stand-ups closed after Day 157 (28 Nov 2026); remaining minutes waived.';
 
@@ -43,9 +46,14 @@ const REASON = 'Stand-ups closed after Day 157 (28 Nov 2026); remaining minutes 
   const Waivers = db.collection('standup_waivers');
 
   const minutes = new Map();
+  const lastAttended = new Map();
   for (const r of await db.collection('attendancerecords').aggregate([
-    { $group: { _id: { $toLower: '$email' }, m: { $sum: '$attendedMinutes' } } },
-  ]).toArray()) minutes.set(r._id, r.m);
+    { $group: {
+      _id: { $toLower: '$email' },
+      m: { $sum: '$attendedMinutes' },
+      last: { $max: { $cond: [{ $gt: ['$attendedMinutes', 0] }, '$createdAt', null] } },
+    } },
+  ]).toArray()) { minutes.set(r._id, r.m); lastAttended.set(r._id, r.last); }
 
   const cand = new Map();
   for (const c of await db.collection('candidates').find({}, { projection: { email: 1, status: 1, vinsStartDate: 1 } }).toArray())
@@ -53,7 +61,7 @@ const REASON = 'Stand-ups closed after Day 157 (28 Nov 2026); remaining minutes 
 
   const existing = new Set((await Waivers.find({}, { projection: { email: 1 } }).toArray()).map((d) => d.email));
 
-  const count = { students: 0, noStart: 0, startedAfter: 0, excused: 0, noSession: 0, reachedGoal: 0, waive: 0, alreadyWaived: 0 };
+  const count = { students: 0, noStart: 0, startedAfter: 0, excused: 0, noSession: 0, inactive: 0, reachedGoal: 0, waive: 0, alreadyWaived: 0 };
   const rows = [];
   for (const s of await db.collection('students').find({}, { projection: { email: 1, internshipStartDate: 1, excusedAt: 1, status: 1 } }).toArray()) {
     count.students++;
@@ -66,9 +74,11 @@ const REASON = 'Stand-ups closed after Day 157 (28 Nov 2026); remaining minutes 
     const m = minutes.get(email) || 0;
     if (m <= 0) { count.noSession++; continue; }
     if (m >= MINUTES_GOAL) { count.reachedGoal++; continue; }
+    const last = lastAttended.get(email);
+    if (!last || new Date(last) < ACTIVE_FROM) { count.inactive++; continue; }
     count.waive++;
     if (existing.has(email)) { count.alreadyWaived++; continue; }
-    rows.push({ email, minutesAtWaiver: m, startDate: new Date(start), waivedFrom: WAIVED_FROM, reason: REASON, createdAt: new Date() });
+    rows.push({ email, minutesAtWaiver: m, lastAttendedAt: new Date(last), startDate: new Date(start), waivedFrom: WAIVED_FROM, reason: REASON, createdAt: new Date() });
   }
 
   console.log(JSON.stringify(count));
