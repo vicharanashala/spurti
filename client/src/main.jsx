@@ -985,8 +985,23 @@ function VerifyView({ code }) {
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="ui-draw" pathLength="1" d="M20 6 9 17l-5-5" /></svg>
               Verified achievement
             </span>
-            <div className="ui-medal xl"><span>{state.icon}</span><i className="ui-medal-shine" aria-hidden="true" /></div>
+            <div className="ui-cred-seal" aria-hidden="true">
+              <svg viewBox="0 0 80 80" width="74" height="74">
+                <circle cx="40" cy="40" r="37"
+                  fill="#faf5ea" stroke="#b9862f" strokeWidth="1.5" />
+                <circle cx="40" cy="40" r="30"
+                  fill="none" stroke="#b9862f" strokeWidth="1" />
+                <path d="M24 40 L35 51 L57 29"
+                  fill="none" stroke="#1f6f86" strokeWidth="4"
+                  strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
             <h1>{state.title}</h1>
+            {[1, 2, 3].includes(state.place) && (
+              <p className="ui-cred-rank">
+                {({1: '1st place', 2: '2nd place', 3: '3rd place'})[state.place]}
+              </p>
+            )}
             <p className="ui-cred-period">{state.period}</p>
             <p className="ui-cred-awarded">Awarded to</p>
             <p className="ui-cred-name">{state.name}</p>

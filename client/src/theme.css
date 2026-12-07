@@ -959,3 +959,26 @@ html[data-ui-theme='dark'] body { background: #0d1a19; }
 .ui-app[data-theme='light'] .ui-theme.on-hero { color: #0f766e; background: rgba(255, 255, 255, 0.7); border-color: rgba(15, 118, 110, 0.25); }
 .ui-app[data-theme='light'] .ui-theme.on-hero:hover { color: #0f2a2a; background: #fff; }
 .ui-app[data-theme='light'] .ui-hero .ui-gain { box-shadow: 0 16px 32px -18px rgba(44, 74, 138, 0.55), 0 0 0 1px rgba(15, 118, 110, 0.12); }
+
+
+/* Professional achievement verification — Issue #216 */
+.ui-cred-seal {
+  width: 74px;
+  height: 74px;
+  margin: 24px auto 14px;
+  display: grid;
+  place-items: center;
+}
+
+.ui-cred-seal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ui-cred-rank {
+  margin: 6px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ui-brand);
+}
