@@ -73,6 +73,29 @@ function centred(ctx, text, cx, y, font, weight, size, colour, letterSpacing = 0
   for (const c of chars) { ctx.fillText(c, x, y); x += ctx.measureText(c).width + letterSpacing; }
   ctx.textAlign = 'center';
 }
+// Wrap long text into readable lines.
+function wrapText(ctx, text, maxWidth, font) {
+  ctx.font = font;
+
+  const words = String(text || '').split(/\s+/);
+  const lines = [];
+  let line = '';
+
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = testLine;
+    }
+  }
+
+  if (line) lines.push(line);
+
+  return lines;
+}
 
 function drawQr(ctx, text, x, y, size) {
   const qr = qrcode(0, 'M');
@@ -102,6 +125,7 @@ function drawQr(ctx, text, x, y, size) {
  * @returns {Promise<string>} PNG data URL
  */
 export async function renderCard(a, s, verifyUrl) {
+  const content = getAchievementContent(a);
   const logo = await loadLogo();
   const W = EXPORT_W;
   const H = Math.round(W * 1.25);
@@ -144,43 +168,47 @@ export async function renderCard(a, s, verifyUrl) {
   ctx.drawImage(logo, padX, u(22), logoW, logoW / VLED_LOGO_RATIO);
 
   // ---- "Achievement Unlocked" pill, straddling the header rule ------------
+    // Professional achievement recognition banner.
   const pillH = u(26);
   const pillFont = u(10.5);
-  const pillText = 'ACHIEVEMENT UNLOCKED';
-  const spacing = pillFont * 0.16;
-  const pillIcon = '🏅';
-  const iconSize = pillFont * 1.25;
+  const pillText = 'ACHIEVEMENT RECOGNITION';
+  const spacing = pillFont * 0.12;
 
-  ctx.font = `800 ${pillFont}px ${SANS}`;
-  const textW = [...pillText].reduce((w, c) => w + ctx.measureText(c).width + spacing, 0) - spacing;
-  ctx.font = `${iconSize}px ${SANS}`;
-  const iconW = ctx.measureText(pillIcon).width;
-  const iconGap = u(5);
-  const pillW = iconW + iconGap + textW + u(30);
+  ctx.save();
+
+  ctx.font = `700 ${pillFont}px ${SANS}`;
+
+  const textW = [...pillText].reduce(
+    (w, c) => w + ctx.measureText(c).width + spacing,
+    0
+  ) - spacing;
+
+  const pillW = textW + u(30);
   const pillX = (W - pillW) / 2;
   const pillY = headerH - pillH / 2;
-  const pillBg = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
-  pillBg.addColorStop(0, '#eabb54');
-  pillBg.addColorStop(1, '#c6982f');
-  ctx.fillStyle = pillBg;
-  roundRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+
+  // Clean background and subtle gold border.
+  ctx.fillStyle = '#faf5ea';
+  roundRect(ctx, pillX, pillY, pillW, pillH, u(4));
   ctx.fill();
-  ctx.strokeStyle = '#f2d78f';
-  ctx.lineWidth = Math.max(1, u(1));
+
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = u(1);
   ctx.stroke();
 
-  // Contents are centred in the pill by its middle — `centred` draws from the
-  // top of the line, so anchoring off a baseline here is what made the caption
-  // hang out of the bottom of the pill.
-  const pillMid = pillY + pillH / 2;
+  // Draw the banner text without emojis.
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = `${iconSize}px ${SANS}`;
-  ctx.fillText(pillIcon, pillX + u(15), pillMid);
-  ctx.font = `800 ${pillFont}px ${SANS}`;
-  ctx.fillStyle = '#3c2a06';
-  let px = pillX + u(15) + iconW + iconGap;
-  for (const c of pillText) { ctx.fillText(c, px, pillMid); px += ctx.measureText(c).width + spacing; }
+  ctx.fillStyle = TEAL;
+
+  let px = pillX + u(15);
+
+  for (const c of pillText) {
+    ctx.fillText(c, px, pillY + pillH / 2);
+    px += ctx.measureText(c).width + spacing;
+  }
+
+  ctx.restore();
 
   // ---- footer band (drawn before the body so the body can centre in what's left)
   const footerH = u(46) + u(28);
@@ -200,25 +228,52 @@ export async function renderCard(a, s, verifyUrl) {
   // Rows are measured first and stacked second, so the block is genuinely
   // centred in whatever space the header and footer leave.
   const cx = W / 2;
-  const bodyTop = headerH;
-  const bodyH = footY - bodyTop;
-  const medalD = u(98);
+  const bodyTop = headerH + u(24);
+  const bodyBottom = footY - u(12);
+  const bodyH = bodyBottom - bodyTop;
+  const medalD = u(48);
   const maxTextW = W - u(56);
 
-  const titleSize = fitText(ctx, a.title, maxTextW, u(30), SERIF, u(19));
+  const titleSize = u(24);
+  const descriptionSize = u(12);
+
+  const titleLines = wrapText(
+  ctx,
+  content.headline,
+  maxTextW,
+  `700 ${titleSize}px ${SERIF}`
+);
+
+  const descriptionLines = wrapText(
+  ctx,
+  content.description,
+  maxTextW,
+  `400 ${descriptionSize}px ${SANS}`
+);
+
+  const titleLineH = titleSize * 1.2;
+  const descriptionLineH = descriptionSize * 1.4;
   const nameSize = fitText(ctx, s.name || '', maxTextW, u(28), SERIF, u(15));
   const periodSize = u(12.5);
   const awardedSize = u(11);
-  const progSize = u(12.5);
-
+  const progSize = u(14);
+  const institutionSize = u(15);
   const rows = [
-    { h: medalD, gap: u(14) },                  // medal
-    { h: titleSize * 1.15, gap: u(5) },         // title
-    { h: periodSize * 1.4, gap: u(14) },        // period
-    { h: u(2), gap: u(12) },                    // divider
-    { h: awardedSize * 1.4, gap: u(4) },        // "AWARDED TO"
-    { h: nameSize * 1.25, gap: u(4) },          // name
-    { h: progSize * 1.4, gap: 0 }               // programme
+   { h: medalD, gap: u(10) },
+  {
+    h: titleLines.length * titleLineH
+      + u(6)
+      + descriptionLines.length * descriptionLineH,
+    gap: u(8)
+  },
+  { h: periodSize * 1.4, gap: u(10) },
+  { h: u(2), gap: u(10) },
+  { h: awardedSize * 1.4, gap: u(4) },
+  { h: nameSize * 1.25, gap: u(4) },
+  {
+  h: progSize * 1.4 + u(4) + institutionSize * 1.4,
+  gap: 0
+}
   ];
   const blockH = rows.reduce((t, r) => t + r.h + r.gap, 0);
   let y = bodyTop + (bodyH - blockH) / 2;
@@ -226,22 +281,54 @@ export async function renderCard(a, s, verifyUrl) {
   // medal disc
   const mx = cx;
   const my = y + medalD / 2;
-  const disc = ctx.createRadialGradient(mx - medalD * 0.12, my - medalD * 0.18, medalD * 0.05, mx, my, medalD * 0.62);
-  disc.addColorStop(0, '#ffe6a6');
-  disc.addColorStop(0.44, '#e8b24a');
-  disc.addColorStop(1, '#b9862f');
+  ctx.save();
+
+  // Outer seal.
   ctx.beginPath();
-  ctx.arc(mx, my, medalD / 2, 0, Math.PI * 2);
-  ctx.fillStyle = disc;
+  ctx.arc(mx, my, medalD / 2 - u(1), 0, Math.PI * 2);
+  ctx.fillStyle = '#faf5ea';
   ctx.fill();
-  ctx.font = `${u(44)}px ${SANS}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(a.icon || '🏆', mx, my + u(2));
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = u(1.2);
+  ctx.stroke();
+
+  // Inner decorative ring.
+  ctx.beginPath();
+  ctx.arc(mx, my, medalD * 0.37, 0, Math.PI * 2);
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = u(0.7);
+  ctx.stroke();
+
+  // Recognition checkmark.
+  ctx.beginPath();
+  ctx.moveTo(mx - medalD * 0.19, my);
+  ctx.lineTo(mx - medalD * 0.05, my + medalD * 0.13);
+  ctx.lineTo(mx + medalD * 0.21, my - medalD * 0.17);
+  ctx.strokeStyle = TEAL;
+  ctx.lineWidth = u(2.8);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  ctx.restore();
+
   y += rows[0].h + rows[0].gap;
 
-  centred(ctx, a.title, cx, y, SERIF, '700', titleSize, TEAL);
-  y += rows[1].h + rows[1].gap;
+  // Draw the accomplishment headline.
+for (const line of titleLines) {
+  centred(ctx, line, cx, y, SERIF, '700', titleSize, TEAL);
+  y += titleLineH;
+}
+
+y += u(6);
+
+// Draw the plain-English achievement explanation.
+for (const line of descriptionLines) {
+  centred(ctx, line, cx, y, SANS, '400', descriptionSize, INK);
+  y += descriptionLineH;
+}
+
+y += rows[1].gap;
 
   centred(ctx, a.period || '', cx, y, SANS, '700', periodSize, GOLD);
   y += rows[2].h + rows[2].gap;
@@ -262,33 +349,95 @@ export async function renderCard(a, s, verifyUrl) {
   centred(ctx, s.name || '', cx, y, SERIF, '700', nameSize, NAVY);
   y += rows[5].h + rows[5].gap;
 
-  centred(ctx, 'VLED Summership Internship · IIT Ropar', cx, y, SANS, '400', progSize, MUTED);
+    // Programme and institution identity.
+  centred(
+    ctx,
+    'VLED Summership Internship',
+    cx,
+    y,
+    SANS,
+    '600',
+    progSize,
+    INK
+  );
+
+  y += progSize * 1.4 + u(4);
+
+  centred(
+    ctx,
+    'IIT Ropar',
+    cx,
+    y,
+    SANS,
+    '700',
+    institutionSize,
+    TEAL
+  );
 
   // ---- footer contents ----------------------------------------------------
   const fpad = u(24);
   const midY = footY + footerH / 2;
-  const valueFont = `700 ${u(19)}px ${SERIF}`;
-  const labelFont = `500 ${u(9.5)}px ${SANS}`;
-  const spText = Number(s.totalSp || 0).toLocaleString('en-IN');
-  const lvlText = `Level ${s.level ?? 0}`;
+  // Supporting metrics with clear context for external audiences.
+  const metricLabels = {
+    total: 'Overall',
+    attendance: 'Attendance',
+    poll: 'Poll',
+    spa: 'Peer Learning',
+    query: 'Query',
+    quiz: 'Quiz'
+  };
 
-  // The column has to clear whichever is wider, the number or its label —
-  // otherwise a four-digit SP total runs "SPURTI POINTS" into "STANDING".
-  ctx.font = valueFont; const spValW = ctx.measureText(spText).width;
-  ctx.font = labelFont; const spLabW = ctx.measureText('SPURTI POINTS').width;
-  const lvlX = fpad + Math.max(spValW, spLabW) + u(20);
+  const metrics = [];
+  const points = /^([\d,]+)\s*SP$/i.exec(
+    String(a.detail || '').trim()
+  );
+
+  if (a.kind === 'rank' && points) {
+    const category = metricLabels[a.board] || 'Achievement';
+    const value = Number(
+      points[1].replace(/,/g, '')
+    ).toLocaleString('en-IN');
+
+    if (/:reign:/.test(a.achId || '')) {
+      metrics.push(`Peak ${category} Points: ${value}`);
+    } else if (/:week:/.test(a.achId || '')) {
+      metrics.push(`Weekly ${category} Points: ${value}`);
+    } else {
+      metrics.push(`${category} Points: ${value}`);
+    }
+  }
+
+  if (s.totalSp != null) {
+    const spText = Number(s.totalSp).toLocaleString('en-IN');
+    metrics.push(`Current Spurti Points: ${spText}`);
+  }
+
+  if (s.level != null) {
+    metrics.push(`Lifetime Learning Level: ${s.level}`);
+  }
+
+  ctx.save();
 
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = TEAL;
-  ctx.font = valueFont;
-  ctx.fillText(spText, fpad, midY - u(2));
-  ctx.fillText(lvlText, lvlX, midY - u(2));
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = INK;
+  ctx.font = `500 ${u(10)}px ${SANS}`;
 
-  ctx.fillStyle = FAINT;
-  ctx.font = labelFont;
-  ctx.fillText('SPURTI POINTS', fpad, midY + u(14));
-  ctx.fillText('STANDING', lvlX, midY + u(14));
+  const metricMaxW = u(235);
+  const metricGap = u(15);
+  const metricStartY =
+    midY - ((metrics.length - 1) * metricGap) / 2;
+
+  metrics.forEach((metric, index) => {
+    ctx.fillText(
+      metric,
+      fpad,
+      metricStartY + index * metricGap,
+      metricMaxW
+    );
+  });
+
+  ctx.restore();
 
   const qrSize = u(46);
   const qrX = W - fpad - qrSize;
@@ -308,47 +457,6 @@ export async function renderCard(a, s, verifyUrl) {
 // The caption is about the achievement, not about the system that issued it.
 // Three beats carry it: what was won, what earning it actually involved, and a
 // line worth reading. Nobody's feed needs the scoring rules explained.
-const WON_IT_BY = {
-  total: {
-    1: 'Top of the cohort on overall points — earned across standups, polls, peer-learning sessions, and the questions I answered for other interns.',
-    2: 'Second across the whole cohort — standups, polls, peer-learning sessions, and the questions I answered for other interns.',
-    3: 'Third across the whole cohort — standups, polls, peer-learning sessions, and the questions I answered for other interns.'
-  },
-  attendance: {
-    1: 'This one is just for showing up. Every standup, start to finish, week after week.',
-    2: 'This one is just for showing up. Every standup, start to finish, week after week.',
-    3: 'This one is just for showing up. Every standup, start to finish, week after week.'
-  },
-  poll: {
-    1: 'Won inside the sessions themselves — reading the question properly and getting the answer right more often than anyone else.',
-    2: 'Won inside the sessions themselves — reading the question properly and getting the answer right, more often than almost anyone.',
-    3: 'Won inside the sessions themselves — reading the question properly and getting the answer right, more often than almost anyone.'
-  },
-  spa: {
-    1: 'Earned by sitting down with other interns — learning from them, and teaching what I had already worked out.',
-    2: 'Earned by sitting down with other interns — learning from them, and teaching what I had already worked out.',
-    3: 'Earned by sitting down with other interns — learning from them, and teaching what I had already worked out.'
-  },
-  query: {
-    1: 'Earned by being the one who answered when other interns were stuck.',
-    2: 'Earned by answering other interns when they were stuck.',
-    3: 'Earned by answering other interns when they were stuck.'
-  }
-};
-
-// One quote per board and per milestone. Attributions are the real ones: the
-// "excellence is a habit" line is Durant's gloss on Aristotle, not Aristotle,
-// and is credited that way here because the post is public and someone will check.
-const QUOTES = {
-  total: '"We are what we repeatedly do. Excellence, then, is not an act, but a habit."\n— Will Durant',
-  attendance: '"Little by little, a little becomes a lot."\n— Tanzanian proverb',
-  poll: '"The important thing is not to stop questioning."\n— Albert Einstein',
-  spa: '"While we teach, we learn."\n— Seneca',
-  query: '"No one has ever become poor by giving."\n— Anne Frank',
-  level: '"A journey of a thousand miles begins with a single step."\n— Lao Tzu',
-  legend: '"Excellence is a continuous process and not an accident."\n— A. P. J. Abdul Kalam',
-  club3600: '"You can\'t cross the sea merely by standing and staring at the water."\n— Rabindranath Tagore'
-};
 
 // Legend's threshold is a server-side number that may well be raised later, so
 // the figure is read back out of the achievement's own `detail` ("Crossed 1,500
@@ -358,28 +466,90 @@ function legendPoints(a) {
   const n = /([\d,]+)\s*SP/i.exec(a.detail || '');
   return n ? `${n[1]} Spurti Points` : 'The Legend badge';
 }
+// Professional achievement content for external audiences.
+// Presentation only: does not modify achievement calculations.
+function getAchievementContent(a) {
+  const rankCategories = {
+    total: {
+      name: 'Overall Cohort Performance',
+      activity: 'overall internship activities'
+    },
+    attendance: {
+      name: 'Internship Attendance',
+      activity: 'internship standup attendance'
+    },
+    poll: {
+      name: 'Poll Performance',
+      activity: 'internship learning polls'
+    },
+    spa: {
+      name: 'Peer Learning',
+      activity: 'collaborative learning activities'
+    },
+    query: {
+      name: 'Query Contributions',
+      activity: 'internship query activities'
+    },
+    quiz: {
+      name: 'Quiz Performance',
+      activity: 'internship quizzes'
+    }
+  };
 
-function whatItTook(a) {
-  if (a.kind === 'rank') return WON_IT_BY[a.board]?.[a.place] || '';
-  if (a.achId === 'ms:legend') return `${legendPoints(a)}. There is no fast way to this one — it is the whole internship's work, added up.`;
-  const lvl = /^ms:level:(\d+)$/.exec(a.achId || '');
-  if (lvl) return `${(Number(lvl[1]) * 100).toLocaleString('en-IN')} Spurti Points, built up one session at a time.`;
-  if (a.achId === 'ms:club3600') return '3,600 minutes of standups — the full attendance goal for the internship, finished.';
-  return '';
+  if (a.kind === 'rank') {
+    const category = rankCategories[a.board];
+    const place = PLACE_WORD[a.place];
+    const isReign = /:reign:/.test(a.achId || '');
+
+    if (category && place) {
+      if (isReign) {
+        return {
+          headline: `Sustained Leadership in ${category.name}`,
+          description: `Maintained first place for at least seven days in the leaderboard for ${category.activity}.`
+        };
+      }
+
+      return {
+        headline: `${place} in ${category.name}`,
+        description: `Recognised for performance in ${category.activity}.`
+      };
+    }
+  }
+
+  if (a.achId === 'ms:legend') {
+    return {
+      headline: 'Legend Achievement',
+      description: `Recognised for reaching the lifetime milestone of ${legendPoints(a)}.`
+    };
+  }
+
+  const level = /^ms:level:(\d+)$/.exec(a.achId || '');
+
+  if (level) {
+    const threshold = a.detail || '';
+
+    return {
+      headline: `Reached Lifetime Level ${level[1]}`,
+      description: threshold
+        ? `Achieved a lifetime learning milestone of ${threshold}.`
+        : 'Achieved a lifetime learning milestone through internship activities.'
+    };
+  }
+
+  if (a.achId === 'ms:club3600') {
+    return {
+      headline: 'Internship Attendance Goal Completed',
+      description: 'Completed 60 hours (3,600 minutes) of internship standup attendance.'
+    };
+  }
+
+  return {
+    headline: a.title || 'Achievement Recognition',
+    description: a.detail || 'Recognised for an internship achievement.'
+  };
 }
 
-function quoteFor(a) {
-  if (a.kind === 'rank') return QUOTES[a.board] || '';
-  if (a.achId === 'ms:legend') return QUOTES.legend;
-  if (a.achId === 'ms:club3600') return QUOTES.club3600;
-  if (/^ms:level:\d+$/.test(a.achId || '')) return QUOTES.level;
-  return '';
-}
 
-// All three podium places share one title — "Cohort Champion" is what 1st, 2nd
-// and 3rd are all called, and only the medal drawn on the card tells them apart.
-// In text there is no medal, so a 3rd place would read as an outright win unless
-// the caption says the place in words. That is what this is for.
 const PLACE_WORD = { 1: '1st place', 2: '2nd place', 3: '3rd place' };
 
 // No profile link in the text: LinkedIn only turns a name into a real tag when
@@ -387,27 +557,35 @@ const PLACE_WORD = { 1: '1st place', 2: '2nd place', 3: '3rd place' };
 // and just reads like a footnote. The modal asks for the @-tag instead.
 // Hashtags do survive a paste, which is why they stay.
 export function shareCaption(a, verifyUrl = '') {
-  const place = a.kind === 'rank' ? PLACE_WORD[a.place] : '';
-  const when = a.period && a.period !== 'All-time' ? a.period : '';
-  const head = [a.title, place, when].filter(Boolean).join(' — ');
+  const content = getAchievementContent(a);
+
   const lines = [
-    `${head}.`,
+    content.headline,
     '',
-    whatItTook(a),
+    content.description,
     '',
-    quoteFor(a),
-    ''
+    'Programme: VLED Summership Internship',
+    'Institution: IIT Ropar'
   ];
-  // The link is the whole point of the card: it opens a page that confirms the
-  // achievement, so the post can be checked instead of taken on trust.
-  if (verifyUrl) lines.push('Verified here, if anyone wants to check:', verifyUrl, '');
-  // Two kinds of tag doing two jobs: the first three are distinctive enough to
-  // search on later and actually find these posts; the last two buy reach in
-  // feeds that don't know what Spurti is. Five is about LinkedIn's useful limit
-  // — more starts to cost reach rather than add it. "#sp" was dropped: far too
-  // common to find anything by.
-  lines.push('#Spurti #SpurtiPoints #Vicharanashala #VLEDSummership #IITRopar');
-  return lines.filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n');
+
+  if (a.period && a.period !== 'All-time') {
+    lines.push(`Achievement period: ${a.period}`);
+  }
+
+  if (verifyUrl) {
+    lines.push(
+      '',
+      'Verify this achievement:',
+      verifyUrl
+    );
+  }
+
+  lines.push(
+    '',
+    '#Spurti #SpurtiPoints #Vicharanashala #VLEDSummership #IITRopar'
+  );
+
+  return lines.join('\n');
 }
 
 // A PNG data URL as a File, so it can go into navigator.share({ files }) — that
