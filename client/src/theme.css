@@ -367,6 +367,35 @@
 .ui-trajlink h2 { margin: 0 0 2px; font-size: 18px; }
 .ui-trajlink p { margin: 0; font-size: 13.5px; }
 
+/* ── Momentum & Weekly Reflection ──────────────────────────────────────────── */
+.ui-momentum { display: grid; gap: 10px; }
+.ui-momentum p { margin: 0; font-size: 14px; }
+.ui-momentum-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ui-momentum-head h3 { margin: 4px 0 0; }
+.ui-band-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+.ui-band-badge.band-excellent { color: #047857; background: #d1fae5; }
+.ui-band-badge.band-active { color: #0f766e; background: #ccfbf1; }
+.ui-band-badge.band-slowing_down { color: #92400e; background: #fef3c7; }
+.ui-band-badge.band-recovery { color: #b91c1c; background: #fee2e2; }
+.ui-recovery-box { padding: 12px 14px; border-radius: 14px; background: var(--ui-tint); border: 1px solid var(--ui-line); }
+.ui-recovery-box strong { display: block; font-size: 13px; margin-bottom: 6px; }
+.ui-recovery-box ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
+
+.ui-reflection .ui-card-head p { margin: 4px 0 0; font-size: 13px; }
+.ui-refl-form { display: grid; gap: 12px; }
+.ui-refl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ui-refl-grid label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }
+.ui-refl-grid textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ui-line); font: inherit; resize: vertical; }
+.ui-refl-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ui-refl-conf { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ui-ink-2); }
+.ui-conf-btn { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--ui-line); background: var(--ui-solid); color: var(--ui-ink); font-weight: 700; cursor: pointer; }
+.ui-conf-btn.active { background: var(--ui-grad); color: #fff; border-color: transparent; }
+.ui-refl-hist { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--ui-line); font-size: 13px; }
+.ui-refl-hist summary { cursor: pointer; font-weight: 700; color: var(--ui-brand); }
+.ui-refl-hist ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.ui-refl-hist li p { margin: 2px 0 0; color: var(--ui-muted); }
+@media (max-width: 720px) { .ui-refl-grid { grid-template-columns: 1fr; } }
+
 /* ── SP Bank ───────────────────────────────────────────────────────────────── */
 .ui-bank-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .ui-bank-sum > div { padding: 12px 14px; border-radius: 16px; background: var(--ui-tint); border: 1px solid var(--ui-line); }
@@ -384,7 +413,7 @@
 .ui-tx:hover { transform: translateX(3px); box-shadow: var(--ui-shadow); }
 .ui-tx-ico, .ui-cat { --cc: #64748b; }
 .cat-attendance { --cc: #2563eb; } .cat-poll { --cc: #0d9488; } .cat-spa { --cc: #d97706; } .cat-query { --cc: #db2777; }
-.cat-project { --cc: #059669; } .cat-initial { --cc: #0d9488; } .cat-manual { --cc: #b9862f; } .cat-vibe { --cc: #7c3aed; }
+.cat-project { --cc: #059669; } .cat-quiz { --cc: #0284c7; } .cat-peer_faq { --cc: #6366f1; } .cat-initial { --cc: #0d9488; } .cat-manual { --cc: #b9862f; } .cat-vibe { --cc: #7c3aed; }
 .ui-tx-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--cc); background: color-mix(in srgb, var(--cc) 12%, #ffffff); }
 .ui-tx-body b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.4; font-weight: 600; }
 .ui-tx-body > span { display: block; margin-top: 3px; font-size: 12px; color: var(--ui-muted); }
@@ -804,6 +833,11 @@ html[data-ui-theme='dark'] body { background: #0d1a19; }
 
 .ui-app[data-theme='dark'] .ui-sp-pill { color: #6ee7b7; background: rgba(52, 211, 153, 0.16); }
 .ui-app[data-theme='dark'] .ui-sp-pill.neg { color: #fca5a5; background: rgba(248, 113, 113, 0.16); }
+.ui-app[data-theme='dark'] .ui-band-badge.band-excellent { color: #6ee7b7; background: rgba(52, 211, 153, 0.18); }
+.ui-app[data-theme='dark'] .ui-band-badge.band-active { color: #5eead4; background: rgba(20, 184, 166, 0.2); }
+.ui-app[data-theme='dark'] .ui-band-badge.band-slowing_down { color: #fcd34d; background: rgba(245, 158, 11, 0.2); }
+.ui-app[data-theme='dark'] .ui-band-badge.band-recovery { color: #fca5a5; background: rgba(248, 113, 113, 0.2); }
+.ui-app[data-theme='dark'] .ui-conf-btn { background: var(--ui-tint); color: var(--ui-ink); }
 .ui-app[data-theme='dark'] .ui-stat { background: color-mix(in srgb, var(--c) 16%, var(--ui-solid)); border-color: color-mix(in srgb, var(--c) 30%, transparent); }
 .ui-app[data-theme='dark'] .ui-stat-ico { background: color-mix(in srgb, var(--c) 24%, var(--ui-solid)); }
 .ui-app[data-theme='dark'] .ui-stat.flame { background: linear-gradient(135deg, rgba(251, 146, 60, 0.18), rgba(244, 63, 94, 0.12)); border-color: rgba(251, 146, 60, 0.4); }

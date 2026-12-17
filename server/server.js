@@ -21,13 +21,18 @@ import BoardReign from './models/BoardReign.js';
 import Announcement from './models/Announcement.js';
 import AnnouncementAck from './models/AnnouncementAck.js';
 import JourneyPlan from './models/JourneyPlan.js';
+import ReflectionNote from './models/ReflectionNote.js';
+import StandupWaiver from './models/StandupWaiver.js';
+import SpaProgress from './models/SpaProgress.js';
+import { ActPullRequest } from './models/ActMirrors.js';
 import E2CardEvent from './models/E2CardEvent.js';
 import { buildAchievementState, verifyAchievement } from './services/achievements.js';
 import { leagueBand, levelFor, legendBadge, leaderboardGroup, groupLabel } from './services/levels.js';
 import Commitment from './models/Commitment.js';
 import { isVibeEligible, buildVibeState, validateBet, settleBetDemo, applySpDelta, courseByKey } from './services/vibe.js';
 import { buildStandupState, placeStandup, settleStandupDemo } from './services/standup.js';
-import { buildJourneyState, saveJourneyPlan } from './services/journey.js';
+import { buildJourneyState, saveJourneyPlan, SPA_TOTAL, STANDUP_MINUTES_TARGET } from './services/journey.js';
+import { computeMomentum, currentWeekKey, validateReflectionInput } from './services/momentum.js';
 import { buildSpaState } from './services/spa.js';
 import { buildTrajectoryState } from './services/trajectory.js';
 import { streakFor } from './services/streak.js';
@@ -560,6 +565,40 @@ api.put('/journey/plan', async (req, res) => {
   res.json(await buildJourneyState(student));
 });
 
+// ---- Weekly self-reflection check-in (SRL habit; awards 0 SP) ---------------
+api.get('/journey/reflection', async (req, res) => {
+  const student = await vibeStudent(req);
+  if (!student) return res.status(404).json({ error: 'Student not found' });
+  const weekKey = currentWeekKey();
+  const notes = await ReflectionNote.find({ email: student.email }).sort({ weekKey: -1 }).limit(5).lean();
+  const current = notes.find(n => n.weekKey === weekKey) || null;
+  res.json({
+    weekKey,
+    current,
+    recent: notes.filter(n => n.weekKey !== weekKey).slice(0, 4)
+  });
+});
+
+api.put('/journey/reflection', async (req, res) => {
+  const student = await vibeStudent(req);
+  if (!student) return res.status(404).json({ error: 'Student not found' });
+  const parsed = validateReflectionInput(req.body || {});
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  const weekKey = currentWeekKey();
+  await ReflectionNote.updateOne(
+    { email: student.email, weekKey },
+    { $set: { studentId: student._id, email: student.email, weekKey, ...parsed } },
+    { upsert: true }
+  );
+  const notes = await ReflectionNote.find({ email: student.email }).sort({ weekKey: -1 }).limit(5).lean();
+  res.json({
+    ok: true,
+    weekKey,
+    current: notes.find(n => n.weekKey === weekKey) || null,
+    recent: notes.filter(n => n.weekKey !== weekKey).slice(0, 4)
+  });
+});
+
 api.get('/search', async (req, res) => {
   if (!ALLOW_STUDENT_SEARCH) return res.status(403).json({ error: 'Student search is disabled. Please login from Samagama to view your Spurti Points.' });
   const q = String(req.query.q || '').trim();
@@ -1072,7 +1111,7 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
   const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-  const [allStudents, sessions, attendance, transactions, events, shares, achievements, views, reigns] = await Promise.all([
+  const [allStudents, sessions, attendance, transactions, events, shares, achievements, views, reigns, waivers, plans, spaProgs, prSubs] = await Promise.all([
     Student.find().lean(),
     Session.find().sort({ endDateTime: 1 }).lean(),
     AttendanceRecord.find().lean(),
@@ -1083,7 +1122,11 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
     // in each category as their denominator.
     Achievement.find({}, { achId: 1, kind: 1, board: 1, place: 1, studentId: 1, earnedAt: 1 }).lean(),
     AchievementView.find({}, { bot: 1, board: 1, kind: 1, ref: 1, viewerDay: 1, found: 1 }).lean(),
-    BoardReign.find().sort({ from: -1 }).lean()
+    BoardReign.find().sort({ from: -1 }).lean(),
+    StandupWaiver.find().lean(),
+    JourneyPlan.find().lean(),
+    SpaProgress.find().lean(),
+    ActPullRequest.find().lean()
   ]);
   const statusCounts = { active: 0, 'yet to onboard': 0, excused: 0 };
   for (const s of allStudents) { if (s.status in statusCounts) statusCounts[s.status]++; }
@@ -1142,7 +1185,7 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
     };
   });
 
-  const categoryTotals = ['initial', 'attendance', 'poll', 'manual'].map(category => {
+  const categoryTotals = ['initial', 'attendance', 'poll', 'spa', 'query', 'project', 'quiz', 'manual', 'peer_faq'].map(category => {
     const rows = activeTransactions.filter(t => t.category === category);
     return {
       category,
@@ -1162,6 +1205,62 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
     acc[txn.email].debitSp += Math.abs(Number(txn.appliedDelta || 0));
     return acc;
   }, {})).sort((a, b) => b.debitSp - a.debitSp).slice(0, 10);
+
+  // Cohort momentum & early-warning breakdown across active students.
+  const txnsByEmail = new Map();
+  for (const t of activeTransactions) {
+    const arr = txnsByEmail.get(t.email);
+    if (arr) arr.push(t); else txnsByEmail.set(t.email, [t]);
+  }
+  const minsByEmail = new Map();
+  for (const a of activeAttendance) {
+    minsByEmail.set(a.email, (minsByEmail.get(a.email) || 0) + (a.attendedMinutes || 0));
+  }
+  const waiverEmails = new Set(waivers.map(w => w.email));
+  const planByEmail = new Map(plans.map(p => [p.email, p]));
+  const spaByEmail = new Map(spaProgs.map(p => [p.email, p]));
+  const prEmails = new Set(prSubs.map(p => p.email));
+
+  const momentumCounts = { excellent: 0, active: 0, slowingDown: 0, recovery: 0 };
+  const atRisk = [];
+  for (const s of activeStudents) {
+    const zoomMinutes = minsByEmail.get(s.email) || 0;
+    const waived = waiverEmails.has(s.email) && zoomMinutes < STANDUP_MINUTES_TARGET;
+    const solved = Math.min(spaByEmail.get(s.email)?.learnValidated || 0, SPA_TOTAL);
+    const hasPr = prEmails.has(s.email);
+    const plan = planByEmail.get(s.email);
+    const m = computeMomentum({
+      startDate: s.internshipStartDate,
+      endDate: s.internshipEndDate,
+      standups: { zoomMinutes, waived },
+      spa: { solved },
+      projects: { prsRaised: hasPr ? 1 : 0 },
+      goals: {
+        spa: { hasTarget: !!plan?.spaBy, targetDate: plan?.spaBy, progressPct: Math.round((solved / SPA_TOTAL) * 100), status: solved >= SPA_TOTAL ? 'achieved' : 'active' },
+        project: { hasTarget: !!plan?.projectBy, targetDate: plan?.projectBy, progressPct: hasPr ? 100 : 0, status: hasPr ? 'achieved' : 'active' }
+      },
+      transactions: txnsByEmail.get(s.email) || [],
+      now
+    });
+    if (m.band === 'excellent') momentumCounts.excellent += 1;
+    else if (m.band === 'active') momentumCounts.active += 1;
+    else if (m.band === 'slowing_down') momentumCounts.slowingDown += 1;
+    else if (m.band === 'recovery') momentumCounts.recovery += 1;
+
+    if (m.band === 'recovery' || m.band === 'slowing_down') {
+      atRisk.push({
+        _id: String(s._id),
+        name: s.name,
+        email: s.email,
+        totalSp: s.totalSp || 0,
+        band: m.band,
+        bandLabel: m.label,
+        daysSinceLastSp: m.daysSinceLastSp,
+        reason: m.reason
+      });
+    }
+  }
+  atRisk.sort((a, b) => (a.band === b.band ? (b.daysSinceLastSp ?? 999) - (a.daysSinceLastSp ?? 999) : (a.band === 'recovery' ? -1 : 1)));
 
   res.json({
     live: { activeNow },
@@ -1195,6 +1294,10 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
       pollDebits: pollDebits.length,
       topDrops
     },
+    momentum: {
+      counts: momentumCounts,
+      atRisk: atRisk.slice(0, 20)
+    },
     sharing: shareSummary(shares, achievements, views, last7Days),
     reigns: reignSummary(reigns),
     pipeline: pipelineHealth()
@@ -1203,7 +1306,7 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
 
 const BOARD_LABEL = {
   total: 'Overall SP', attendance: 'Attendance', poll: 'Polls',
-  spa: 'Peer Learning', query: 'Queries', '': 'Milestones'
+  spa: 'Peer Learning', query: 'Queries', quiz: 'Daily Quiz', '': 'Milestones'
 };
 const median = (xs) => {
   if (!xs.length) return null;

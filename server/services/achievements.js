@@ -17,7 +17,8 @@ export const BOARD_META = {
   attendance: { label: 'Attendance', icon: '⏳' },
   poll: { label: 'Polls', icon: '🎯' },
   spa: { label: 'Peer Learning', icon: '🤝' },
-  query: { label: 'Queries', icon: '💬' }
+  query: { label: 'Queries', icon: '💬' },
+  quiz: { label: 'Daily Quiz', icon: '🧠' }
 };
 
 async function attendedMinutes(email) {
