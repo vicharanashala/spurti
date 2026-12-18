@@ -553,7 +553,7 @@ function TrendCard({ student, transactions }) {
 }
 
 // SPA → SP (display only). SP is scored + credited by the pipeline rubric
-// (+5 per validated question learned, +8 per validated peer taught, capped 50/30,
+// (+5 per validated question learned, +10 per validated peer taught, capped 50/25,
 // minus a one-time audit/fraud penalty) and lands in the SP Bank automatically.
 // This tab just reads the rubric's `spaprogresses` summary. Universal across cohorts.
 function SpaModule({ student }) {
@@ -1289,15 +1289,16 @@ function Announcements({ student }) {
 // live rubric; edit this array to add/change questions.
 const FAQ_ITEMS = [
   { q: 'What are Spurti Points (SP)?', a: 'SP are engagement points — a live signal of how consistently you take part in the programme, kept completely separate from your academic marks. Every active intern begins with 100 SP on their official start date, a base "learning energy" that everyone receives equally. From there your balance grows as you join standups, do the session polls, teach and learn from peers, answer queries, and work through ViBe courses. A high SP reflects steady participation and consistency — not how you performed on any exam.' },
-  { q: 'How do I earn SP?', a: 'There are five live sources, and each appears as its own category in your SP Bank: (1) Attendance at the daily standup, (2) the session Polls, (3) SPA — peer teaching and learning endorsements, (4) answering other students’ Queries, and (5) ViBe course Commitments. The system is positive-first: you gain SP for taking part, and most categories can never reduce your balance. The more consistently you engage across these, the higher your SP climbs.' },
+  { q: 'How do I earn SP?', a: 'There are seven live sources, and each appears as its own category in your SP Bank: (1) Attendance at the daily standup, (2) the session Polls, (3) SPA — peer teaching and learning endorsements, (4) answering other students’ Queries, (5) your Project PR passing mentor review (+500), (6) ViBe course Commitments, and (7) the Daily FAQ quiz (from 15 Sep 2026). The system is positive-first: you gain SP for taking part, and most categories can never reduce your balance.' },
   { q: 'How is attendance SP calculated?', a: 'For each standup we measure the share of the session’s official time-window that you were present, then award it in bands: 90% or more → +10 SP, 75–89% → +5, 50–74% → +3, and below 50% → 0. There is no negative attendance SP — the lowest outcome is simply 0, never a deduction. For example, in a 60-minute window, staying about 54 minutes or more earns the full +10, roughly 45 minutes earns +5, and about 30 minutes earns +3.' },
   { q: 'How does attendance work on the evening quiz standups (Spandan)?', a: 'The evening standups now run as a live quiz on the Spandan classroom, and there is no separate "join / leave" time recorded there. So your attendance for those sessions is measured from how many of the launched poll questions you answer correctly. Answering about 60% of the questions correctly counts as a full 60-minute session (the top band), and it scales down proportionally from there before the same 10/5/3/0 bands are applied. In short: genuinely showing up and engaging with the quiz is what earns your attendance now — you can’t idle in the background and still get credit.' },
   { q: 'How is poll SP calculated?', a: 'Poll SP rewards correctness, measured relative to the day’s top scorer: your poll score is taken as a percentage of the highest scorer that day, and that percentage is banded 10/5/3/0. This means simply clicking through answers is not enough — accuracy is what counts, and the bar automatically flexes with how hard the quiz was on a given day, so an unusually tough night doesn’t unfairly punish everyone.' },
-  { q: 'What are SPA points?', a: 'SPA is the peer-teaching activity, and it rewards both learning from peers and teaching them. You earn +5 SP for each question you validly learn, capped at 50 SP (that is, up to 10 questions), and +8 SP for each peer you validly teach, capped at 30 SP. Only endorsements that pass validation count toward your SP — unvalidated or flagged ones do not. Integrity is enforced: if fraud is confirmed or an audit is failed, a penalty is applied to your SP, so it pays to be genuine.' },
+  { q: 'What are SPA points?', a: 'SPA is the peer-teaching activity, and it rewards both learning from peers and teaching them. You earn +5 SP for each question you validly learn (capped at 50 questions, max 250 SP), and +10 SP for each peer you validly teach (capped at 25 peers, max 250 SP). Only endorsements that pass validation count toward your SP — unvalidated or flagged ones do not. Integrity is enforced: if fraud is confirmed or an audit is failed, a penalty is applied to your SP, so it pays to be genuine.' },
   { q: 'How do I earn SP for answering queries?', a: 'When you answer another student’s question (a peer query) with a real, useful answer, you earn +5 SP for each distinct query you help with, up to a maximum of 200 SP from this source overall. Answering your own question does not count, and answers that admins reject or mark as low-quality / unworthy earn nothing. The goal is genuine peer help — quality and effort, not volume — so posting shallow or copied answers to many queries will not build SP.' },
+  { q: 'How does the daily quiz earn SP?', a: 'From 15 Sep 2026, each completed daily FAQ quiz (5 questions on your Samagama dashboard) awards +10 SP for 5/5 correct, +5 SP for 4/5, 0 SP for 2–3/5, and −7 SP for 0–1/5 (never taking your balance below zero). Only completed quizzes count — a missed quiz earns nothing and costs nothing. If attempted twice in a day, the better score stands.' },
   { q: 'What are ViBe commitments?', a: 'ViBe lets you make a commitment on your own learning: you stake some of your current SP on reaching a target completion percentage in a course by a deadline you choose. If you hit that goal in time, you win SP; if you miss it, you lose the amount you staked. It is entirely optional — a motivation tool that puts a bit of "skin in the game" behind a goal you set for yourself, so use it when you want an extra push to finish something.' },
   { q: 'What is My Journey, and what is the 3,600-minute goal?', a: 'My Journey brings your progress across the four programme tracks — Standups, ViBe, SPA and Projects — together in one view. For standups, the target is 3,600 cumulative attended minutes (roughly 60 sessions of about 60 minutes each). You can set a personal target date for each track to pace yourself, and the standup progress bar shows the minutes you have achieved against the 3,600 required. Once you reach 3,600 minutes the goal is marked as achieved and you no longer need to set a date for it — you’ve completed that track’s attendance goal.' },
-  { q: 'Can my SP go down?', a: 'For everyday activity, no. Attendance and polls only ever add SP — their floor is 0 — so a day with low attendance or a weak poll simply earns less, never a deduction. SP decreases in only two specific situations: if you lose a ViBe stake you chose to make, or if an SPA integrity penalty applies (confirmed fraud or a failed audit). Spurti is deliberately built to reward participation and recovery, not to punish an ordinary off day, so one quiet session will not undo your progress.' },
+  { q: 'Can my SP go down?', a: 'For everyday activity, no. Attendance and polls only ever add SP — their floor is 0 — so a day with low attendance or a weak poll simply earns less, never a deduction. SP decreases only if you lose a ViBe stake you chose to make, if an SPA integrity penalty applies (confirmed fraud −50% or failed audit −20%), if an admin review rejects (−10) or marks unworthy (−5) a query answer from 22 Aug onward, or if a completed daily quiz scores 0–1 out of 5 (−7, never below zero).' },
   { q: 'What is the SP Bank?', a: 'The SP Bank is your complete, transparent ledger of every SP change. Each line shows the date and time, the category, the reason for the change, the amount, and your running balance immediately afterwards. Reading it session by session tells the full story of how your total was built, rather than just showing a final number. It is also the first place to look whenever a figure seems off — the per-line reasons usually explain exactly what happened.' },
   { q: 'How should I read my SP ledger?', a: 'Go through it session by session rather than staring only at the final total. For each date, check whether you received attendance SP, poll SP, and any SPA or query SP, note the reason text, and look at the balance after each change. The ledger is designed to be self-explanatory — most questions like "why is my SP this number?" are answered simply by reading the reasons line by line.' },
   { q: 'What are the leaderboard and levels?', a: 'The leaderboard ranks active students by total SP, and the levels / leagues reflect where you currently stand. Both are engagement signals — they show consistency and participation, not academic ability, so a higher rank means someone has been steadily involved, not necessarily "better" at the subject. Because scores refresh periodically, rankings can move around; the healthiest approach is to focus on your own steady progress rather than day-to-day position changes.' },
@@ -1316,6 +1317,7 @@ const SP_RATES = [
   { src: 'Initial', how: 'one-time credit on your official start date', sp: '+100', cap: '100' },
   { src: 'Attendance', how: 'standup presence: ≥90% / 75–89% / 50–74% of the window', sp: '+10 / +5 / +3 per session', cap: 'Not capped' },
   { src: 'Polls', how: 'your day’s score vs the day’s top scorer, same bands', sp: '+10 / +5 / +3 per day', cap: 'Not capped' },
+  { src: 'Daily quiz', how: '5 / 4 / 2–3 / 0–1 correct out of 5', sp: '+10 / +5 / 0 / −7 per day', cap: 'Not capped' },
   { src: 'SPA — learn', how: 'each validated question you learn', sp: '+5', cap: '250 (50 questions)' },
   { src: 'SPA — teach', how: 'each validated peer you teach', sp: '+10', cap: '250 (25 peers)' },
   { src: 'Query answering', how: 'each distinct peer query you genuinely answer', sp: '+5', cap: '200 (40 queries)' },
@@ -1324,6 +1326,7 @@ const SP_RATES = [
 const SP_DEDUCTIONS = [
   'SPA integrity: confirmed fraud −50% / failed audit −20% of the SP earned up to that date (one-time).',
   'Query review: an answer the admins reject −10, marked unworthy −5 (only for queries raised on/after 22 Aug; capped at −200 overall).',
+  'Daily quiz: completing a quiz with 0–1 out of 5 correct deducts −7 SP (never takes your balance below zero).',
   'ViBe commitments: missing a goal you staked SP on loses the stake × penalty (only if you chose to stake).',
 ];
 
@@ -1404,8 +1407,10 @@ const CATEGORY_META = {
   all: { label: 'All', badge: 'All' },
   attendance: { label: 'Standups', badge: 'Standup' },
   poll: { label: 'Session Polls', badge: 'Poll' },
+  quiz: { label: 'Daily Quiz', badge: 'Quiz' },
   spa: { label: 'SPA Points', badge: 'SPA' },
   query: { label: 'Query Answers', badge: 'Query' },
+  project: { label: 'Projects', badge: 'Project' },
   peer_faq: { label: 'Peer FAQ', badge: 'FAQ' },
   manual: { label: 'Manual Grants', badge: 'Manual' },
   initial: { label: 'Joining Grant', badge: 'Initial' }
@@ -1623,9 +1628,11 @@ const SP_CATS = {
   initial: { label: 'Welcome', icon: 'spark' },
   attendance: { label: 'Attendance', icon: 'calendar' },
   poll: { label: 'Poll', icon: 'target' },
+  quiz: { label: 'Daily Quiz', icon: 'bolt' },
   spa: { label: 'SPA', icon: 'users' },
   query: { label: 'Query', icon: 'help' },
   project: { label: 'Project', icon: 'trophy' },
+  peer_faq: { label: 'Peer FAQ', icon: 'help' },
   manual: { label: 'Award', icon: 'medal' },
   vibe: { label: 'ViBe', icon: 'bolt' },
   chat: { label: 'Chat', icon: 'list' }

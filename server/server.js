@@ -1142,7 +1142,7 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
     };
   });
 
-  const categoryTotals = ['initial', 'attendance', 'poll', 'manual'].map(category => {
+  const categoryTotals = ['initial', 'attendance', 'poll', 'spa', 'query', 'project', 'quiz', 'manual', 'peer_faq'].map(category => {
     const rows = activeTransactions.filter(t => t.category === category);
     return {
       category,
@@ -1203,7 +1203,7 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
 
 const BOARD_LABEL = {
   total: 'Overall SP', attendance: 'Attendance', poll: 'Polls',
-  spa: 'Peer Learning', query: 'Queries', '': 'Milestones'
+  spa: 'Peer Learning', query: 'Queries', quiz: 'Daily Quiz', '': 'Milestones'
 };
 const median = (xs) => {
   if (!xs.length) return null;
