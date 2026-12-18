@@ -1891,6 +1891,20 @@ function TrackCard({ track, n, title, sub, sp, spNeg = false, pct = null, tone =
   );
 }
 
+function NextStepCard({ nextStep }) {
+  if (!nextStep?.actions?.length) return null;
+  return (
+    <section className="ui-card ui-nextstep">
+      <div className="ui-card-head">
+        <h2><Icon name="target" size={18} /> Next small step</h2>
+      </div>
+      <ul className="ui-nextstep-list">
+        {nextStep.actions.map((act, i) => <li key={i}>{act}</li>)}
+      </ul>
+    </section>
+  );
+}
+
 function MyJourney({ student, goToCommitment, canCommit = false, attendance = [] }) {
   const email = student.email;
   const [data, setData] = useState(null);
@@ -1929,7 +1943,7 @@ function MyJourney({ student, goToCommitment, canCommit = false, attendance = []
   }
   if (!data.eligible) return <section className="ui-card"><EmptyState icon="route" title="My Journey isn’t available for your cohort yet" /></section>;
 
-  const { standups, vibe, spa, projects, goals } = data;
+  const { standups, vibe, spa, projects, goals, nextStep } = data;
   const streak = standups.streak || { current: 0, longest: 0 };
   const dots = recentSessionDots(attendance, 14);
   const pcts = {
@@ -1986,6 +2000,8 @@ function MyJourney({ student, goToCommitment, canCommit = false, attendance = []
           ))}
         </div>
       </section>
+
+      <NextStepCard nextStep={nextStep} />
 
       <div className="ui-grid-2">
         {/* Standups — continuous, no completion goal; commitment only */}
@@ -2459,7 +2475,7 @@ function AdminView({ admin, auth, onBack }) {
       )}
       {tab === 'attendance' && <AdminAttendance data={attendance} onStudent={loadStudent} />}
       {tab === 'live' && <LiveAnalytics active={active} />}
-      {tab === 'analytics' && <Analytics data={analytics} />}
+      {tab === 'analytics' && <Analytics data={analytics} onStudent={loadStudent} />}
       {tab === 'achievements' && <AdminAchievements data={analytics?.sharing} reigns={analytics?.reigns} />}
       {tab === 'analytics' && <PipelineHealth data={analytics?.pipeline} />}
       {tab === 'students' && <AllStudentsPanel stats={stats} onStudent={loadStudent} auth={auth} />}
@@ -2676,10 +2692,11 @@ function LiveAnalytics({ active }) {
   );
 }
 
-function Analytics({ data }) {
+function Analytics({ data, onStudent }) {
   if (!data) return <section className="panel empty">Loading analytics...</section>;
   const maxHourly = Math.max(1, ...data.users.hourly.map(r => r.uniqueUsers));
   const maxWeekly = Math.max(1, ...data.users.weekly.map(r => r.uniqueUsers));
+  const mom = data.momentum;
   return (
     <section className="panel analytics">
       <h2>Analytics</h2>
@@ -2691,6 +2708,33 @@ function Analytics({ data }) {
         <Metric label="Unique 30 days" value={data.users.activeLast30Days} />
         <Metric label="Attendance qualified" value={`${data.attendance.overallQualifiedPct}%`} />
       </div>
+
+      {mom?.enabled && (
+        <section className="subpanel alert-panel">
+          <h3>Cohort Momentum &amp; Early Warning</h3>
+          <p className="muted">Thresholds: Slowing Down ≥ {mom.slowDays}d · Needs Recovery ≥ {mom.recoveryDays}d without positive SP</p>
+          <div className="metric-grid small">
+            <Metric label="Excellent" value={mom.counts?.excellent ?? 0} />
+            <Metric label="Active" value={mom.counts?.active ?? 0} />
+            <Metric label="Slowing Down" value={mom.counts?.slowingDown ?? 0} />
+            <Metric label="Needs Recovery" value={mom.counts?.recovery ?? 0} />
+          </div>
+          <table className="table">
+            <thead><tr><th>Student</th><th>Email</th><th>SP</th><th>Band</th><th>Days since SP</th><th>Signal</th></tr></thead>
+            <tbody>
+              {(mom.atRisk || []).map(row => (
+                <tr key={row._id} onClick={() => onStudent?.(row._id)} style={{ cursor: onStudent ? 'pointer' : 'default' }}>
+                  <td>{row.name}</td><td>{row.email}</td><td>{row.totalSp}</td>
+                  <td><b>{row.bandLabel}</b></td>
+                  <td>{row.daysSinceLastSp == null ? '—' : `${row.daysSinceLastSp}d`}</td>
+                  <td>{row.reason}</td>
+                </tr>
+              ))}
+              {!(mom.atRisk || []).length && <tr><td colSpan={6} className="muted">No active students currently in Slowing Down or Needs Recovery.</td></tr>}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="subpanel alert-panel">
         <h3>Admin alerts</h3>
