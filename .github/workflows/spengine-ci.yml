@@ -1,0 +1,86 @@
+name: SPEngine CI
+
+# Checks the spengine/ folder only. It runs when a PR or a push to main touches
+# spengine/ (or this file). The live Spurti app (client/, server/) is not built,
+# tested or deployed by this workflow.
+on:
+  pull_request:
+    paths: ['spengine/**', '.github/workflows/spengine-ci.yml']
+  push:
+    branches: [main]
+    paths: ['spengine/**', '.github/workflows/spengine-ci.yml']
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    env:
+      NODE_ENV: test
+      PORT: '4000'
+      MONGO_URI: mongodb://127.0.0.1:27017/spengine_ci
+      CLIENT_ORIGIN: http://localhost:5173
+      JWT_ACCESS_SECRET: ci-only-access-secret
+      JWT_REFRESH_SECRET: ci-only-refresh-secret
+      SEED_ADMIN_EMAIL: admin@spengine.local
+      SEED_ADMIN_PASSWORD: ci-only-admin-password
+      LTI_TOOL_BASE_URL: http://localhost:4000
+    defaults:
+      run:
+        working-directory: spengine/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: spengine/server/package-lock.json
+      - run: npm ci
+
+      - name: Syntax check every server file
+        run: find src -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Seed
+        run: npm run seed
+
+      - name: Start server and mock LTI platform
+        run: |
+          node src/server.js > server.log 2>&1 &
+          PORT=9000 node tests/mock-platform/index.mjs > mock.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4000/api/health >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://localhost:4000/api/health
+          # the mock platform starts in well under a second; give it a moment
+          sleep 2
+
+      - name: End-to-end checks
+        run: |
+          node tests/e2e-lti.mjs
+          node tests/e2e-nrps.mjs
+          node tests/e2e-ags.mjs
+          node tests/e2e-key.mjs
+          node scripts/e2e-endorsement.mjs
+          node src/plugins/peerEndorsement/pagerank.test.js
+
+      - name: Logs on failure
+        if: failure()
+        run: tail -n 100 server.log mock.log
+
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spengine/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: spengine/client/package-lock.json
+      - run: npm ci
+      - run: npm run build
