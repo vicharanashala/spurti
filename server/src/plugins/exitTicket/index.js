@@ -107,21 +107,25 @@ async function ingest({ activity, mode, file, actorId }) {
         ingestBatch: { $ne: batch },
         userId: { $in: inserted.map((r) => r.userId) },
       },
-      { $group: { _id: '$userId', n: { $sum: 1 } } },
     },
+    { $group: { _id: '$userId', n: { $sum: 1 } } },
   ]);
   const priorByUser = new Map(priorRows.map((r) => [r._id.toString(), r.n]));
 
-  // Determine, for each row inserted in this call, whether the student is already at/over cap.
-  const cappedUsers = new Set();
+  // Build a per-student count of NEW rows inserted in this batch.
+  const awarded = new Map();
   for (const r of inserted) {
     const uid = r.userId.toString();
-    if ((priorByUser.get(uid) ?? 0) >= capPerStudent) cappedUsers.add(uid);
+    awarded.set(uid, (awarded.get(uid) ?? 0) + 1);
   }
 
+  // Determine, for each student, how many of their new rows can earn SP
+  // (capped by maxResponses minus what they already had from prior imports).
+  const capPerStudent = cfg.maxResponses;
   const awards = [];
   for (const [uid, n] of awarded) {
-    const count = Math.min(n, capPerStudent - (priorByUser.get(uid) ?? 0));
+    const prior = priorByUser.get(uid) ?? 0;
+    const count = Math.min(n, Math.max(0, capPerStudent - prior));
     if (count > 0) awards.push({ userId: uid, amount: count * cfg.spPerTicket });
   }
 
