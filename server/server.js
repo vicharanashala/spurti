@@ -21,13 +21,17 @@ import BoardReign from './models/BoardReign.js';
 import Announcement from './models/Announcement.js';
 import AnnouncementAck from './models/AnnouncementAck.js';
 import JourneyPlan from './models/JourneyPlan.js';
+import StandupWaiver from './models/StandupWaiver.js';
+import SpaProgress from './models/SpaProgress.js';
+import { ActPullRequest } from './models/ActMirrors.js';
 import E2CardEvent from './models/E2CardEvent.js';
 import { buildAchievementState, verifyAchievement } from './services/achievements.js';
 import { leagueBand, levelFor, legendBadge, leaderboardGroup, groupLabel } from './services/levels.js';
 import Commitment from './models/Commitment.js';
 import { isVibeEligible, buildVibeState, validateBet, settleBetDemo, applySpDelta, courseByKey } from './services/vibe.js';
 import { buildStandupState, placeStandup, settleStandupDemo } from './services/standup.js';
-import { buildJourneyState, saveJourneyPlan } from './services/journey.js';
+import { buildJourneyState, saveJourneyPlan, SPA_TOTAL, STANDUP_MINUTES_TARGET } from './services/journey.js';
+import { computeMomentum, momentumConfig } from './services/momentum.js';
 import { buildSpaState } from './services/spa.js';
 import { buildTrajectoryState } from './services/trajectory.js';
 import { streakFor } from './services/streak.js';
@@ -1072,7 +1076,8 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
   const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-  const [allStudents, sessions, attendance, transactions, events, shares, achievements, views, reigns] = await Promise.all([
+  const momCfg = momentumConfig();
+  const [allStudents, sessions, attendance, transactions, events, shares, achievements, views, reigns, extraMom] = await Promise.all([
     Student.find().lean(),
     Session.find().sort({ endDateTime: 1 }).lean(),
     AttendanceRecord.find().lean(),
@@ -1083,7 +1088,15 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
     // in each category as their denominator.
     Achievement.find({}, { achId: 1, kind: 1, board: 1, place: 1, studentId: 1, earnedAt: 1 }).lean(),
     AchievementView.find({}, { bot: 1, board: 1, kind: 1, ref: 1, viewerDay: 1, found: 1 }).lean(),
-    BoardReign.find().sort({ from: -1 }).lean()
+    BoardReign.find().sort({ from: -1 }).lean(),
+    momCfg.enabled
+      ? Promise.all([
+          StandupWaiver.find().lean(),
+          JourneyPlan.find().lean(),
+          SpaProgress.find().lean(),
+          ActPullRequest.find().lean()
+        ])
+      : Promise.resolve(null)
   ]);
   const statusCounts = { active: 0, 'yet to onboard': 0, excused: 0 };
   for (const s of allStudents) { if (s.status in statusCounts) statusCounts[s.status]++; }
@@ -1163,6 +1176,74 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
     return acc;
   }, {})).sort((a, b) => b.debitSp - a.debitSp).slice(0, 10);
 
+  let momentum = null;
+  if (momCfg.enabled && extraMom) {
+    const [waivers, plans, spaProgs, prSubs] = extraMom;
+    const txnsByEmail = new Map();
+    for (const t of activeTransactions) {
+      const arr = txnsByEmail.get(t.email);
+      if (arr) arr.push(t); else txnsByEmail.set(t.email, [t]);
+    }
+    const minsByEmail = new Map();
+    for (const a of activeAttendance) {
+      minsByEmail.set(a.email, (minsByEmail.get(a.email) || 0) + (a.attendedMinutes || 0));
+    }
+    const waiverEmails = new Set(waivers.map(w => w.email));
+    const planByEmail = new Map(plans.map(p => [p.email, p]));
+    const spaByEmail = new Map(spaProgs.map(p => [p.email, p]));
+    const prEmails = new Set(prSubs.map(p => p.email));
+
+    const counts = { excellent: 0, active: 0, slowingDown: 0, recovery: 0 };
+    const atRisk = [];
+    for (const s of activeStudents) {
+      const zoomMinutes = minsByEmail.get(s.email) || 0;
+      const waived = waiverEmails.has(s.email) && zoomMinutes < STANDUP_MINUTES_TARGET;
+      const solved = Math.min(spaByEmail.get(s.email)?.learnValidated || 0, SPA_TOTAL);
+      const hasPr = prEmails.has(s.email);
+      const plan = planByEmail.get(s.email);
+      const m = computeMomentum({
+        startDate: s.internshipStartDate,
+        endDate: s.internshipEndDate,
+        standups: { zoomMinutes, waived },
+        spa: { solved },
+        projects: { prsRaised: hasPr ? 1 : 0 },
+        goals: {
+          spa: { hasTarget: !!plan?.spaBy, targetDate: plan?.spaBy, progressPct: Math.round((solved / SPA_TOTAL) * 100), status: solved >= SPA_TOTAL ? 'achieved' : 'active' },
+          project: { hasTarget: !!plan?.projectBy, targetDate: plan?.projectBy, progressPct: hasPr ? 100 : 0, status: hasPr ? 'achieved' : 'active' }
+        },
+        transactions: txnsByEmail.get(s.email) || [],
+        slowDays: momCfg.slowDays,
+        recoveryDays: momCfg.recoveryDays,
+        now
+      });
+      if (m.band === 'excellent') counts.excellent += 1;
+      else if (m.band === 'active') counts.active += 1;
+      else if (m.band === 'slowing_down') counts.slowingDown += 1;
+      else if (m.band === 'recovery') counts.recovery += 1;
+
+      if (m.band === 'recovery' || m.band === 'slowing_down') {
+        atRisk.push({
+          _id: String(s._id),
+          name: s.name,
+          email: s.email,
+          totalSp: s.totalSp || 0,
+          band: m.band,
+          bandLabel: m.label,
+          daysSinceLastSp: m.daysSinceLastSp,
+          reason: m.reason
+        });
+      }
+    }
+    atRisk.sort((a, b) => (a.band === b.band ? (b.daysSinceLastSp ?? 999) - (a.daysSinceLastSp ?? 999) : (a.band === 'recovery' ? -1 : 1)));
+    momentum = {
+      enabled: true,
+      slowDays: momCfg.slowDays,
+      recoveryDays: momCfg.recoveryDays,
+      counts,
+      atRisk: atRisk.slice(0, 20)
+    };
+  }
+
   res.json({
     live: { activeNow },
     users: {
@@ -1195,6 +1276,7 @@ api.get('/admin/analytics', adminGuard, async (_req, res) => {
       pollDebits: pollDebits.length,
       topDrops
     },
+    ...(momentum ? { momentum } : {}),
     sharing: shareSummary(shares, achievements, views, last7Days),
     reigns: reignSummary(reigns),
     pipeline: pipelineHealth()
