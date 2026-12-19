@@ -1,0 +1,31 @@
+{
+  "name": "sp-engine",
+  "version": "1.0.0",
+  "description": "A programmable, **per-course reward engine** built on **Spurti Points (SP)**. SPEngine is a\r standalone MERN application: a teacher spins up a course, **enables the modules they want**\r from a bucket (attendance, exit tickets, generic activities, Spandan polls, Vibe courses, leaderboards, rewards,\r goals…), and awards SP through those modules. Students earn SP, set goals, make commitments,\r climb weekly/league leaderboards, and redeem rewards. An admin oversees everything.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:e2e": "npx playwright test",
+    "test:e2e:headed": "npx playwright test --headed",
+    "test:api": "npx vitest run tests/e2e/exitTicket.spec.js tests/e2e/faq.spec.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vicharanashala/SpEngine.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/vicharanashala/SpEngine/issues"
+  },
+  "homepage": "https://github.com/vicharanashala/SpEngine#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "vitest": "^4.1.11"
+  }
+}
