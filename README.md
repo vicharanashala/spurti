@@ -314,7 +314,7 @@ Variables the web app and the refresh read:
 | `SURVEY_*`, `POLL2_*`, `POLL3_*` | off | One block per mandatory survey: `_ENABLED`, `_FORM_URL`, `_EMAIL_ENTRY`, `_ENFORCEMENT` (hard/soft), `_DEADLINE`, `_WEBHOOK_SECRET`, `_RESPONSES_URL`, `_RESPONSES_SECRET`. |
 | `E2_START`, `E2_DAYS` | unset, 7 | The goal-card window. Unset = card off everywhere. Which students carry an arm is decided outside this repository. |
 | `DEMO` | unset | Demo seed mode for the seed scripts. |
-| `STEP_HEALTH_FILE` | `sp-runs/step-health.tsv` | Where `sp-refresh.sh` records each step's outcome; the admin dashboard reads it. |
+| `STEP_HEALTH_FILE` | `logs/step-health.tsv` | Where `sp-refresh.sh` records each step's outcome; the admin dashboard reads it. |
 | `ALERT_WEBHOOK_URL`, `ALERT_WEBHOOK_SECRET`, `ALERT_AFTER` | unset | Where the refresh posts an alert after N consecutive failures of a step. Unset = log only. |
 | `SPANDAN_RESEARCH_KEY` | unset | Key for the Spandan Research API the poll fetch reads. Required on the sakshi side. |
 | `SPANDAN_CUTOFF`, `ATT_HYBRID_CUTOVER` | `2026-07-16`, `2026-07-29` | The two source cutover dates the scorer uses. Only override to replay history. |
