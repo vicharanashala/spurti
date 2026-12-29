@@ -187,7 +187,9 @@ const dstr = (d) => { if (!d) return null; const x = new Date(d); return isNaN(x
   for (const el of elig) {
     const email = String(el.email).toLowerCase().trim();
     if (SIGNED_FINAL.has(email) && !existing.has(email)) { console.log(`SKIP ${email}: certificate signed — row must not be re-frozen`); continue; }
-    const student = await sak.collection('students').findOne({ email });
+    // An aliased student (certificate email moved by Samagama) keeps the students row
+    // under the ledger email, so look the row up there (Bhaagwat, 29 Dec 2026).
+    const student = await sak.collection('students').findOne({ email: LEDGER_ALIAS[email] || email });
     if (!student) { console.log(`SKIP ${email}: no students row`); continue; }
 
     // ---- completedAllAt: Samagama's if set, else derived from the four phases.
