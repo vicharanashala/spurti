@@ -313,6 +313,8 @@ Variables the web app and the refresh read:
 | `VERIFY_VIEW_LOG` | on | `0` stops logging verify-page views. |
 | `SURVEY_*`, `POLL2_*`, `POLL3_*` | off | One block per mandatory survey: `_ENABLED`, `_FORM_URL`, `_EMAIL_ENTRY`, `_ENFORCEMENT` (hard/soft), `_DEADLINE`, `_WEBHOOK_SECRET`, `_RESPONSES_URL`, `_RESPONSES_SECRET`. |
 | `E2_START`, `E2_DAYS` | unset, 7 | The goal-card window. Unset = card off everywhere. Which students carry an arm is decided outside this repository. |
+| `MOMENTUM_ENABLED` | off | `1` turns on the "Next small step" card in My Journey and the Cohort Momentum & Early Warning table in Admin Analytics. |
+| `MOMENTUM_SLOW_DAYS`, `MOMENTUM_RECOVERY_DAYS` | `7`, `14` | Inactivity day thresholds used when `MOMENTUM_ENABLED=1` to flag Slowing Down and Needs Recovery on the admin board. |
 | `DEMO` | unset | Demo seed mode for the seed scripts. |
 | `STEP_HEALTH_FILE` | `sp-runs/step-health.tsv` | Where `sp-refresh.sh` records each step's outcome; the admin dashboard reads it. |
 | `ALERT_WEBHOOK_URL`, `ALERT_WEBHOOK_SECRET`, `ALERT_AFTER` | unset | Where the refresh posts an alert after N consecutive failures of a step. Unset = log only. |

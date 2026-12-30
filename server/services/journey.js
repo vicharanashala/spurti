@@ -20,6 +20,7 @@ import StandupWaiver from '../models/StandupWaiver.js';
 import { ActPullRequest, ActPrReview } from '../models/ActMirrors.js';
 import { buildVibeState, isVibeEligible } from './vibe.js';
 import { streakFor } from './streak.js';
+import { computeMomentum, momentumConfig, studentNextStep } from './momentum.js';
 
 // Count distinct GitHub PR links in the free-text submission field; a submission
 // with no parseable link still counts as 1 (the form requires real PR work).
@@ -120,6 +121,21 @@ export async function buildJourneyState(student) {
   // too far out (delayed). Standups is pace-capped at ~60 min per working day.
   const endDate = student.internshipEndDate || null;
   for (const [key, g] of Object.entries(goals)) Object.assign(g, goalBounds(key, g, endDate));
+  const momCfg = momentumConfig();
+  const nextStep = momCfg.enabled
+    ? studentNextStep(computeMomentum({
+        startDate: student.internshipStartDate,
+        endDate,
+        standups,
+        vibe,
+        spa,
+        projects,
+        goals,
+        transactions: txns,
+        slowDays: momCfg.slowDays,
+        recoveryDays: momCfg.recoveryDays
+      }))
+    : null;
 
   return {
     eligible: true,
@@ -132,6 +148,7 @@ export async function buildJourneyState(student) {
       projectBy: plan?.projectBy || null
     },
     goals,
+    ...(nextStep ? { nextStep } : {}),
     phaseSp: { standups: standups.sp, vibe: vibe.sp, spa: spa.sp, projects: projects.sp },
     standups, vibe, spa, projects
   };

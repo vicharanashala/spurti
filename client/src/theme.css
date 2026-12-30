@@ -367,6 +367,10 @@
 .ui-trajlink h2 { margin: 0 0 2px; font-size: 18px; }
 .ui-trajlink p { margin: 0; font-size: 13.5px; }
 
+/* ── Next small step (feature-flagged) ─────────────────────────────────────── */
+.ui-nextstep { display: grid; gap: 8px; }
+.ui-nextstep-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--ui-ink-2); }
+
 /* ── SP Bank ───────────────────────────────────────────────────────────────── */
 .ui-bank-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .ui-bank-sum > div { padding: 12px 14px; border-radius: 16px; background: var(--ui-tint); border: 1px solid var(--ui-line); }
