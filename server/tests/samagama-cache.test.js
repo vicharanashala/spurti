@@ -1,3 +1,4 @@
+
 /**
  * server/tests/samagama-cache.test.js
  *
@@ -18,8 +19,11 @@ import {
   cacheStats,
   cacheStatsReset,
   projectAuthPayload,
+  evictExpiredSamagamaCache,
   SAMAGAMA_CACHE_TTL_MS,
   SAMAGAMA_RATE_PER_TOKEN_PER_MIN,
+  SAMAGAMA_CACHE_MAX_ENTRIES,
+  SAMAGAMA_CACHE_SWEEP_INTERVAL_MS,
   _cacheWipeForTest
 } from '../services/samagamaCache.js';
 
@@ -28,7 +32,7 @@ const NOW = 1_700_000_000_000; // fixed clock for deterministic tests
 
 test.beforeEach(() => { _cacheWipeForTest(); });
 
-// ── projectAuthPayload (the data minimization boundary) ────────────────
+// ── projectAuthPayload (the data minimization boundary) ──────────────────────
 
 test('projectAuthPayload: returns null for null input', () => {
   assert.equal(projectAuthPayload(null), null);
@@ -67,7 +71,7 @@ test('projectAuthPayload: returns null if email is not a string', () => {
   assert.equal(projectAuthPayload({ email: null }), null);
 });
 
-// ── cacheGet / cacheSet (basic TTL semantics) ──────────────────────────
+// ── cacheGet / cacheSet (basic TTL semantics) ────────────────────────────────
 
 test('cacheGet: returns undefined for never-seen token', () => {
   assert.equal(cacheGet('unknown', NOW), undefined);
@@ -94,7 +98,7 @@ test('cacheGet: still valid at exactly TTL', () => {
   assert.deepEqual(cacheGet(TOK, NOW + SAMAGAMA_CACHE_TTL_MS), { email: 'a@x.com', name: 'A' });
 });
 
-// ── invalidateSamagamaCache (explicit invalidation hook) ───────────────
+// ── invalidateSamagamaCache (explicit invalidation hook) ─────────────────────
 
 test('invalidateSamagamaCache: removes existing entry', () => {
   cacheSet(TOK, { email: 'a@x.com', name: 'A' }, NOW);
@@ -119,7 +123,7 @@ test('invalidateSamagamaCache: also clears per-token rate bucket', () => {
   assert.equal(isRateLimited(TOK, NOW + SAMAGAMA_RATE_PER_TOKEN_PER_MIN + 2), false);
 });
 
-// ── isRateLimited (per-token upstream-call cap) ──────────────────────
+// ── isRateLimited (per-token upstream-call cap) ──────────────────────────────
 
 test('isRateLimited: allows first call', () => {
   assert.equal(isRateLimited(TOK, NOW), false);
@@ -155,7 +159,7 @@ test('isRateLimited: separate tokens have independent budgets', () => {
   assert.equal(isRateLimited('other_token', NOW), false);
 });
 
-// ── cacheStats / cacheStatsReset ───────────────────────────────────────
+// ── cacheStats / cacheStatsReset ─────────────────────────────────────────────
 
 test('cacheStats: snapshot has all expected fields', () => {
   cacheSet(TOK, { email: 'a@x.com', name: 'A' }, NOW);
@@ -201,7 +205,106 @@ test('cacheStats: rateLimited counter increments when isRateLimited blocks', () 
   assert.equal(s.rateLimited, 1);
 });
 
-// ── Constants sanity ──────────────────────────────────────────────────
+// ── Expired cache cleanup ────────────────────────────────────────────────────
+
+test('cleanup: removes expired entries without cacheGet', () => {
+  cacheSet(TOK, { email: 'a@x.com', name: 'A' }, NOW);
+
+  const evicted = evictExpiredSamagamaCache(NOW + SAMAGAMA_CACHE_TTL_MS + 1);
+
+  assert.equal(evicted, 1);
+  assert.equal(cacheStats().entries, 0);
+});
+
+test('cleanup: preserves entries within TTL', () => {
+  cacheSet(TOK, { email: 'a@x.com', name: 'A' }, NOW);
+
+  const evicted = evictExpiredSamagamaCache(NOW + SAMAGAMA_CACHE_TTL_MS);
+
+  assert.equal(evicted, 0);
+  assert.equal(cacheStats().entries, 1);
+});
+
+test('cleanup: removes expired negative cache entries', () => {
+  cacheSet(TOK, null, NOW);
+
+  const evicted = evictExpiredSamagamaCache(NOW + SAMAGAMA_CACHE_TTL_MS + 1);
+
+  assert.equal(evicted, 1);
+  assert.equal(cacheStats().entries, 0);
+});
+
+test('cleanup: removes expired rate-limit timestamps', () => {
+  for (let i = 0; i < SAMAGAMA_RATE_PER_TOKEN_PER_MIN; i++) {
+    assert.equal(isRateLimited(TOK, NOW + i), false);
+  }
+
+  assert.equal(isRateLimited(TOK, NOW + 100), true);
+
+  const cleanupTime = NOW + 60_030;
+  evictExpiredSamagamaCache(cleanupTime);
+
+  // The old rate-limit bucket should be empty.
+  // A new window should allow 30 calls again.
+  for (let i = 0; i < SAMAGAMA_RATE_PER_TOKEN_PER_MIN; i++) {
+    assert.equal(isRateLimited(TOK, cleanupTime + i), false);
+  }
+
+  assert.equal(isRateLimited(TOK, cleanupTime + 100), true);
+});
+
+test('cleanup: removes expired entries and preserves fresh entries together', () => {
+  cacheSet('expired-token', { email: 'old@x.com' }, NOW);
+  cacheSet('fresh-token', { email: 'new@x.com' }, NOW + 30_000);
+
+  const evicted = evictExpiredSamagamaCache(NOW + SAMAGAMA_CACHE_TTL_MS + 1);
+
+  assert.equal(evicted, 1);
+  assert.equal(cacheGet('expired-token', NOW + SAMAGAMA_CACHE_TTL_MS + 1), undefined);
+  assert.deepEqual(
+    cacheGet('fresh-token', NOW + SAMAGAMA_CACHE_TTL_MS + 1),
+    { email: 'new@x.com' }
+  );
+});
+
+// ── Cache capacity and oldest-entry eviction ─────────────────────────────────
+
+test('cache capacity: never exceeds the maximum number of entries', () => {
+  for (let i = 0; i <= SAMAGAMA_CACHE_MAX_ENTRIES; i++) {
+    cacheSet(`capacity-token-${i}`, { email: `user${i}@x.com` }, NOW + i);
+  }
+
+  assert.equal(cacheStats().entries, SAMAGAMA_CACHE_MAX_ENTRIES);
+});
+
+test('cache capacity: evicts the oldest entry first', () => {
+  cacheSet('oldest-token', { email: 'old@x.com' }, NOW);
+  cacheSet('newer-token', { email: 'new@x.com' }, NOW + 1);
+
+  // Add entries until the cache reaches its maximum capacity.
+  for (let i = 0; i < SAMAGAMA_CACHE_MAX_ENTRIES - 2; i++) {
+    cacheSet(`capacity-token-${i}`, { email: `user${i}@x.com` }, NOW + i + 2);
+  }
+
+  // One additional entry should evict only the oldest entry.
+  cacheSet('last-token', { email: 'last@x.com' }, NOW + SAMAGAMA_CACHE_MAX_ENTRIES + 2);
+
+  assert.equal(cacheGet('oldest-token', NOW + 10), undefined);
+  assert.deepEqual(
+    cacheGet('newer-token', NOW + 10),
+    { email: 'new@x.com' }
+  );
+});
+
+test('cache capacity: increments eviction counter when oldest entry is removed', () => {
+  for (let i = 0; i <= SAMAGAMA_CACHE_MAX_ENTRIES; i++) {
+    cacheSet(`eviction-token-${i}`, { email: `user${i}@x.com` }, NOW + i);
+  }
+
+  assert.equal(cacheStats().evictions, 1);
+});
+
+// ── Constants sanity ────────────────────────────────────────────────────────
 
 test('TTL is 60 seconds', () => {
   assert.equal(SAMAGAMA_CACHE_TTL_MS, 60_000);
@@ -209,4 +312,12 @@ test('TTL is 60 seconds', () => {
 
 test('Rate limit is 30 per minute per token', () => {
   assert.equal(SAMAGAMA_RATE_PER_TOKEN_PER_MIN, 30);
+});
+
+test('Cache maximum capacity is 10,000 entries', () => {
+  assert.equal(SAMAGAMA_CACHE_MAX_ENTRIES, 10_000);
+});
+
+test('Cache cleanup interval is 60 seconds', () => {
+  assert.equal(SAMAGAMA_CACHE_SWEEP_INTERVAL_MS, 60_000);
 });
