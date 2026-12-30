@@ -1,3 +1,4 @@
+
 /**
  * server/services/samagamaCache.js
  *
@@ -38,6 +39,12 @@ export const SAMAGAMA_CACHE_TTL_MS = 60_000;
 /** Per-token rate limit on upstream Samagama calls (defense in depth). */
 export const SAMAGAMA_RATE_PER_TOKEN_PER_MIN = 30;
 
+/** Maximum number of cached auth entries. */
+export const SAMAGAMA_CACHE_MAX_ENTRIES = 10_000;
+
+/** Interval for removing expired cache and rate-limit entries. */
+export const SAMAGAMA_CACHE_SWEEP_INTERVAL_MS = 60_000;
+
 /**
  * Minimal cached payload. ONLY these two fields are ever stored.
  * Whatever else Samagama returns (role flags, hashed tokens, internal IDs,
@@ -61,6 +68,37 @@ const _rate = new Map(); // token -> [timestamps in last 60s]
 const _stats = {
   hits: 0, misses: 0, negativeHits: 0, sets: 0, evictions: 0, rateLimited: 0, lastResetAt: Date.now()
 };
+
+/**
+ * Remove expired cache entries and inactive rate-limit buckets.
+ * Returns the number of cache entries evicted.
+ */
+export function evictExpiredSamagamaCache(now = Date.now()) {
+  let evicted = 0;
+
+  for (const [token, entry] of _cache) {
+    if (now - entry.at > SAMAGAMA_CACHE_TTL_MS) {
+      _cache.delete(token);
+      evicted++;
+    }
+  }
+
+  _stats.evictions += evicted;
+
+  const cutoff = now - MS_PER_MINUTE;
+
+  for (const [token, timestamps] of _rate) {
+    while (timestamps.length > 0 && timestamps[0] < cutoff) {
+      timestamps.shift();
+    }
+
+    if (timestamps.length === 0) {
+      _rate.delete(token);
+    }
+  }
+
+  return evicted;
+}
 
 /** Read a cached entry. Returns:
  *   - `undefined` if no entry (miss)
@@ -88,6 +126,23 @@ export function cacheGet(token, now = Date.now()) {
 export function cacheSet(token, data, now = Date.now()) {
   _cache.set(token, { at: now, data });
   _stats.sets++;
+
+  if (_cache.size > SAMAGAMA_CACHE_MAX_ENTRIES) {
+    let oldestToken;
+    let oldestAt = Infinity;
+
+    for (const [key, entry] of _cache) {
+      if (entry.at < oldestAt) {
+        oldestAt = entry.at;
+        oldestToken = key;
+      }
+    }
+
+    if (oldestToken !== undefined) {
+      _cache.delete(oldestToken);
+      _stats.evictions++;
+    }
+  }
 }
 
 /** Explicitly invalidate a token's cached entry. Use this from:
@@ -163,3 +218,10 @@ export function _cacheWipeForTest() {
   _rate.clear();
   cacheStatsReset();
 }
+
+// Periodically remove expired entries without keeping the process alive.
+const _cleanupTimer = setInterval(
+  evictExpiredSamagamaCache,
+  SAMAGAMA_CACHE_SWEEP_INTERVAL_MS
+);
+_cleanupTimer.unref();
