@@ -207,6 +207,8 @@ export async function renderCard(a, s, verifyUrl) {
 
   const titleSize = fitText(ctx, a.title, maxTextW, u(30), SERIF, u(19));
   const nameSize = fitText(ctx, s.name || '', maxTextW, u(28), SERIF, u(15));
+  const place = a.kind === 'rank' ? PLACE_WORD[a.place] : '';
+  const periodText = [place, a.period].filter(Boolean).join(' · ');
   const periodSize = u(12.5);
   const awardedSize = u(11);
   const progSize = u(12.5);
@@ -243,7 +245,7 @@ export async function renderCard(a, s, verifyUrl) {
   centred(ctx, a.title, cx, y, SERIF, '700', titleSize, TEAL);
   y += rows[1].h + rows[1].gap;
 
-  centred(ctx, a.period || '', cx, y, SANS, '700', periodSize, GOLD);
+  centred(ctx, periodText, cx, y, SANS, '700', periodSize, GOLD);
   y += rows[2].h + rows[2].gap;
 
   // gold hairline between what was won and who won it
@@ -275,7 +277,7 @@ export async function renderCard(a, s, verifyUrl) {
   // The column has to clear whichever is wider, the number or its label —
   // otherwise a four-digit SP total runs "SPURTI POINTS" into "STANDING".
   ctx.font = valueFont; const spValW = ctx.measureText(spText).width;
-  ctx.font = labelFont; const spLabW = ctx.measureText('SPURTI POINTS').width;
+  ctx.font = labelFont; const spLabW = ctx.measureText('CURRENT SPURTI POINTS').width;
   const lvlX = fpad + Math.max(spValW, spLabW) + u(20);
 
   ctx.textAlign = 'left';
@@ -287,8 +289,8 @@ export async function renderCard(a, s, verifyUrl) {
 
   ctx.fillStyle = FAINT;
   ctx.font = labelFont;
-  ctx.fillText('SPURTI POINTS', fpad, midY + u(14));
-  ctx.fillText('STANDING', lvlX, midY + u(14));
+  ctx.fillText('CURRENT SPURTI POINTS', fpad, midY + u(14));
+  ctx.fillText('LIFETIME LEVEL', lvlX, midY + u(14));
 
   const qrSize = u(46);
   const qrX = W - fpad - qrSize;
